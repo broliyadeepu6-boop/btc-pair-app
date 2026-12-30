@@ -93,8 +93,8 @@
     <select id="expirySelect"></select>
     <input type="number" id="strikeInput" step="200" placeholder="Strike" />
     <select id="apiRegion" onchange="fetchProducts()">
-      <option value="https://delta.exchange">Delta India</option>
-      <option value="https://delta.exchange">Delta Global</option>
+      <option value="india">Delta India</option>
+      <option value="global">Delta Global</option>
     </select>
     <button class="btn-load" onclick="loadChartData()">Load</button>
   </div>
@@ -177,6 +177,11 @@
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
+    function getBaseUrl() {
+      const reg = document.getElementById('apiRegion').value;
+      return reg === 'india' ? ('https://' + 'api.india.delta.exchange') : ('https://' + 'api.delta.exchange');
+    }
+
     let currentLiveCombined = 0;
     const savedPass = localStorage.getItem('btc_app_pass') || '1234';
     if (sessionStorage.getItem('btc_unlocked') === '1') {
@@ -236,7 +241,7 @@
     }
 
     async function fetchProducts() {
-      const baseUrl = document.getElementById('apiRegion').value;
+      const baseUrl = getBaseUrl();
       document.getElementById('statusMsg').innerText = 'Loading expiries...';
       try {
         const res = await fetch(`${baseUrl}/v2/products`);
@@ -271,7 +276,7 @@
     }
 
     async function loadChartData() {
-      const baseUrl = document.getElementById('apiRegion').value;
+      const baseUrl = getBaseUrl();
       const exp = document.getElementById('expirySelect').value;
       const strike = document.getElementById('strikeInput').value;
       const tf = document.getElementById('tfSelect').value;
