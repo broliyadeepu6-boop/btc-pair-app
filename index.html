@@ -1,377 +1,200 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0e14" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="app_icon.png" />
-  <link rel="apple-touch-icon" href="app_icon.png" />
-  <title>Deepu Intraday</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #0b0e14; color: #e2e8f0; display: flex; flex-direction: column; min-height: 100vh; }
-    
-    #lockScreen { position: fixed; inset: 0; background: #0b0e14; z-index: 999; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .lock-card { background: #131722; border: 1px solid #2a2e39; border-radius: 14px; padding: 24px; width: 100%; max-width: 360px; text-align: center; }
-    .lock-card img { width: 76px; height: 76px; border-radius: 50%; margin-bottom: 10px; border: 2px solid #f59e0b; object-fit: cover; }
-    .lock-card h2 { color: #f59e0b; margin-bottom: 6px; font-size: 20px; }
-    .lock-card p { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
-    .lock-card input { width: 100%; padding: 11px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #363a45; background: #1e222d; color: #fff; font-size: 15px; }
-    .lock-card button { width: 100%; padding: 11px; border-radius: 8px; border: none; background: #0284c7; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
-
-    .header { background: #131722; padding: 10px 12px; border-bottom: 1px solid #2a2e39; display: flex; justify-content: space-between; align-items: center; }
-    .title-box { display: flex; align-items: center; gap: 8px; }
-    .title-box img { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #f59e0b; object-fit: cover; }
-    .title-box h1 { font-size: 15px; font-weight: 700; color: #f59e0b; }
-    .spot-tag { font-size: 11px; color: #94a3b8; }
-    .controls { background: #131722; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; border-bottom: 1px solid #2a2e39; }
-    select, input, button { background: #1e222d; color: #f8fafc; border: 1px solid #363a45; border-radius: 6px; padding: 7px 8px; font-size: 12px; outline: none; }
-    button.btn-load { background: #2962ff; border-color: #2962ff; font-weight: 600; }
-
-    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px; background: #0f131a; border-bottom: 1px solid #2a2e39; }
-    .card { background: #161b26; padding: 6px 8px; border-radius: 6px; border: 1px solid #232936; }
-    .card-label { font-size: 10px; color: #94a3b8; }
-    .card-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
-    .ce-color { color: #38bdf8; }
-    .pe-color { color: #f472b6; }
-    .comb-color { color: #facc15; }
-    .signal-bar { padding: 6px 12px; font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; background: #1a202c; border-bottom: 1px solid #2a2e39; }
-    .sig-buy-high { color: #4ade80; }
-    .sig-buy-low { color: #f87171; }
-
-    #chart-container { height: 310px; width: 100%; position: relative; }
-    .status-msg { position: absolute; top: 8px; left: 8px; z-index: 20; background: rgba(19, 23, 34, 0.9); padding: 5px 9px; border-radius: 4px; font-size: 11px; color: #facc15; }
-
-    .panel { background: #131722; padding: 10px; border-top: 1px solid #2a2e39; }
-    .panel-title { font-size: 12px; font-weight: 700; color: #f59e0b; margin-bottom: 8px; display: flex; justify-content: space-between; }
-    .alarm-row { display: flex; gap: 6px; }
-    .alarm-row input { flex: 1; }
-    .btn-alarm { background: #f59e0b; color: #000; font-weight: 700; border: none; padding: 7px 14px; }
-    .btn-alarm.active { background: #ef4444; color: #fff; }
-
-    .calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
-    .calc-field label { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 3px; }
-    .calc-field input, .calc-field select { width: 100%; }
-    .pnl-result { background: #0f131a; border: 1px solid #2a2e39; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; }
-    .pnl-val { font-size: 16px; font-weight: 800; }
-    .profit { color: #22c55e; }
-    .loss { color: #ef4444; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0e14">
+<title>Deepu Intraday Edge</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:#0b0e14;color:#e2e8f0;min-height:100vh}
+.header{background:#131722;padding:10px 12px;border-bottom:1px solid #2a2e39;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:16px;color:#f59e0b}.muted{font-size:11px;color:#94a3b8;margin-top:3px}
+.controls{background:#131722;padding:9px;display:grid;grid-template-columns:1fr 1fr;gap:7px;border-bottom:1px solid #2a2e39}
+select,input,button{background:#1e222d;color:#f8fafc;border:1px solid #363a45;border-radius:6px;padding:9px;font-size:13px;min-width:0}
+button{background:#2962ff;border-color:#2962ff;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;background:#0f131a}
+.card{background:#161b26;padding:8px;border:1px solid #232936;border-radius:7px}
+.card small{display:block;color:#94a3b8;font-size:10px}.card strong{display:block;font-size:15px;margin-top:4px}
+.ce{color:#38bdf8}.pe{color:#f472b6}.comb{color:#facc15}
+.signal{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;background:#1a202c;font-size:12px}
+#chart-container{height:360px;width:100%;position:relative}
+#status{padding:7px 10px;color:#facc15;font-size:12px;background:#111722}
+.panel{padding:10px;background:#131722;border-top:1px solid #2a2e39}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
+.grid3 input,.grid3 select{width:100%}
+.pnl{padding:10px;background:#0f131a;border-radius:7px;display:flex;justify-content:space-between;font-weight:700}
+.profit{color:#22c55e}.loss{color:#ef4444}
+.alarm{display:flex;gap:7px}.alarm input{flex:1}
+.lock{position:fixed;inset:0;background:#0b0e14;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
+.lockbox{background:#131722;border:1px solid #2a2e39;border-radius:14px;padding:22px;width:100%;max-width:340px;text-align:center}
+.lockbox h2{color:#f59e0b;margin-bottom:8px}.lockbox input,.lockbox button{width:100%;margin-top:9px}
+@media(max-width:380px){#chart-container{height:320px}.grid3{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
+<div id="lockScreen" class="lock"><div class="lockbox"><h2>Deepu Intraday Edge</h2><p class="muted">Password: Default 1234</p><input id="passInput" type="password" placeholder="Password"><button onclick="unlockApp()">Unlock App</button></div></div>
 
-  <div id="lockScreen">
-    <div class="lock-card">
-      <img src="app_icon.png" alt="Logo" />
-      <h2>Deepu Intraday Edge</h2>
-      <p>App kholne ke liye password dalein (Default: 1234)</p>
-      <input type="password" id="passInput" placeholder="Password dalein..." />
-      <button onclick="unlockApp()">Unlock App</button>
-    </div>
-  </div>
+<div class="header"><div><h1>Deepu Intraday Edge</h1><div class="muted" id="spot">BTC Spot: Loading...</div></div>
+<select id="tf" onchange="loadChartData()"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option></select></div>
 
-  <div class="header">
-    <div class="title-box">
-      <img src="app_icon.png" alt="Logo" />
-      <div>
-        <h1>Deepu Intraday</h1>
-        <div class="spot-tag" id="spotDisplay">BTC Spot: Loading...</div>
-      </div>
-    </div>
-    <select id="tfSelect" onchange="loadChartData()">
-      <option value="1m">1m</option>
-      <option value="3m">3m</option>
-      <option value="5m" selected>5m</option>
-      <option value="15m">15m</option>
-    </select>
-  </div>
+<div class="controls">
+<select id="region" onchange="fetchProducts()"><option value="india" selected>Delta India</option><option value="global">Delta Global</option></select>
+<select id="expiry" onchange="renderContractLists()"><option value="">Expiry loading...</option></select>
+<select id="ceSelect" onchange="loadChartData()"><option value="">Select Call (CE)</option></select>
+<select id="peSelect" onchange="loadChartData()"><option value="">Select Put (PE)</option></select>
+<button onclick="fetchProducts()">Refresh Contracts</button><button onclick="loadChartData()">Load Chart</button>
+</div>
 
-  <div class="controls">
-    <select id="expirySelect"></select>
-    <input type="number" id="strikeInput" step="200" placeholder="Strike" />
-    <select id="apiRegion" onchange="fetchProducts()">
-      <option value="global" selected>Delta Global</option>
-      <option value="india">Delta India</option>
-    </select>
-    <button class="btn-load" onclick="loadChartData()">Load</button>
-  </div>
+<div class="stats">
+<div class="card"><small>Combined CE + PE</small><strong class="comb" id="combined">--</strong></div>
+<div class="card"><small>Call Premium</small><strong class="ce" id="cePrice">--</strong></div>
+<div class="card"><small>Put Premium</small><strong class="pe" id="pePrice">--</strong></div>
+</div>
+<div class="signal"><span id="ema">EMA 9: -- | EMA 21: --</span><strong id="signal">Waiting...</strong></div>
+<div id="chart-container"></div>
+<div id="status">Chart engine loading...</div>
 
-  <div class="stats-bar">
-    <div class="card">
-      <div class="card-label">Combined (CE+PE)</div>
-      <div class="card-val comb-color" id="combPrice">--</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Call (CE)</div>
-      <div class="card-val ce-color" id="cePrice">--</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Put (PE)</div>
-      <div class="card-val pe-color" id="pePrice">--</div>
-    </div>
-  </div>
+<div class="panel">
+<div class="alarm"><input id="alarmPrice" type="number" step="0.1" placeholder="Combined premium alert"><button id="alarmBtn" onclick="toggleAlarm()">Set Alert</button></div>
+</div>
+<div class="panel">
+<strong style="color:#f59e0b;font-size:13px">Live P/L Calculator</strong>
+<div class="grid3">
+<div><label>Entry ($)</label><input id="entry" type="number" value="465" step=".1" oninput="calcPnL()"></div>
+<div><label>Lots</label><input id="lots" type="number" value="10" oninput="calcPnL()"></div>
+<div><label>Position</label><select id="side" onchange="calcPnL()"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
+</div>
+<div class="grid3">
+<div><label>Exit (0 = Live)</label><input id="exit" type="number" placeholder="Live" oninput="calcPnL()"></div>
+<div><label>USD/INR</label><input id="rate" type="number" value="85" oninput="calcPnL()"></div>
+<div><label>Points</label><input id="points" readonly value="0"></div>
+</div>
+<div class="pnl"><span>Net P/L</span><span id="pnl" class="profit">₹0.00 ($0.00)</span></div>
+<p class="muted" style="margin-top:7px">Calculator assumes 1 lot = 0.001 BTC. Verify contract specifications before relying on it.</p>
+</div>
 
-  <div class="signal-bar">
-    <span id="emaStatus">EMA 9: -- | EMA 21: --</span>
-    <span id="tradeSignal">Scanning...</span>
-  </div>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let products=[],chart,candleSeries,ema9Series,ema21Series,refreshTimer=null;
+let liveCombined=0,alarmTarget=null,alarmTriggered=false;
 
-  <div id="chart-container">
-    <div class="status-msg" id="statusMsg">Loading chart engine...</div>
-  </div>
+if(sessionStorage.getItem('deepu_unlocked')==='1') $('lockScreen').style.display='none';
+function unlockApp(){if($('passInput').value==='1234'){sessionStorage.setItem('deepu_unlocked','1');$('lockScreen').style.display='none'}else alert('Wrong password. Default password: 1234')}
 
-  <div class="panel">
-    <div class="alarm-row">
-      <input type="number" id="alarmPrice" step="0.5" placeholder="Alert Level (e.g. 465)" />
-      <button class="btn-alarm" id="alarmBtn" onclick="toggleAlarm()">Set Alert</button>
-    </div>
-  </div>
+function base(){return $('region').value==='india'?'https://api.india.delta.exchange':'https://api.delta.exchange'}
+function setStatus(t){$('status').textContent=t}
+function symbolExpiry(p){return (p.symbol||'').split('-').pop()}
+function isCall(p){return p.contract_type==='call_options'||/^C-BTC-/.test(p.symbol||'')}
+function isPut(p){return p.contract_type==='put_options'||/^P-BTC-/.test(p.symbol||'')}
+function priceFromTicker(t){return Number(t?.mark_price??t?.close??t?.last_price??t?.spot_price??0)}
 
-  <div class="panel">
-    <div class="panel-title">
-      <span>💰 Live Profit / Loss Calculator</span>
-      <span style="color:#94a3b8; font-weight:normal;">1 Lot = 0.001 BTC</span>
-    </div>
-    <div class="calc-grid">
-      <div class="calc-field">
-        <label>Entry Price ($)</label>
-        <input type="number" id="calcEntry" step="0.5" value="465" oninput="calcPnL()" />
-      </div>
-      <div class="calc-field">
-        <label>Lots (Qty)</label>
-        <input type="number" id="calcLots" step="1" value="10" oninput="calcPnL()" />
-      </div>
-      <div class="calc-field">
-        <label>Position</label>
-        <select id="calcSide" onchange="calcPnL()">
-          <option value="BUY">BUY (Long)</option>
-          <option value="SELL">SELL (Short)</option>
-        </select>
-      </div>
-    </div>
-    <div class="calc-grid">
-      <div class="calc-field">
-        <label>Exit Price (0 = Live)</label>
-        <input type="number" id="calcExit" step="0.5" placeholder="Live Price" oninput="calcPnL()" />
-      </div>
-      <div class="calc-field">
-        <label>USD Rate (₹)</label>
-        <input type="number" id="usdRate" step="0.5" value="85" oninput="calcPnL()" />
-      </div>
-      <div class="calc-field">
-        <label>Points</label>
-        <input type="text" id="calcPts" readonly value="0.0" />
-      </div>
-    </div>
-    <div class="pnl-result">
-      <span style="font-size:12px; color:#94a3b8;">Net Profit / Loss:</span>
-      <span class="pnl-val profit" id="pnlDisplay">₹0.00 ($0.00)</span>
-    </div>
-  </div>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
-
-    function getBaseUrl() {
-      const reg = document.getElementById('apiRegion').value;
-      return reg === 'india' ? ('https://' + 'api.india.delta.exchange') : ('https://' + 'api.delta.exchange');
-    }
-
-    let currentLiveCombined = 0;
-    const savedPass = localStorage.getItem('btc_app_pass') || '1234';
-    if (sessionStorage.getItem('btc_unlocked') === '1') {
-      document.getElementById('lockScreen').style.display = 'none';
-    }
-
-    function unlockApp() {
-      const val = document.getElementById('passInput').value;
-      if (val === savedPass || val === '1234') {
-        sessionStorage.setItem('btc_unlocked', '1');
-        document.getElementById('lockScreen').style.display = 'none';
-      } else {
-        alert('Galat Password! Default: 1234');
-      }
-    }
-
-    function calcPnL() {
-      const entry = parseFloat(document.getElementById('calcEntry').value) || 0;
-      const lots = parseFloat(document.getElementById('calcLots').value) || 0;
-      const side = document.getElementById('calcSide').value;
-      const customExit = parseFloat(document.getElementById('calcExit').value);
-      const rate = parseFloat(document.getElementById('usdRate').value) || 85;
-      const exitPrice = (!isNaN(customExit) && customExit > 0) ? customExit : currentLiveCombined;
-
-      if (!entry || !exitPrice) return;
-      const diff = side === 'BUY' ? (exitPrice - entry) : (entry - exitPrice);
-      const btcSize = lots * 0.001;
-      const usdPnL = diff * btcSize;
-      const inrPnL = usdPnL * rate;
-
-      document.getElementById('calcPts').value = (diff >= 0 ? '+' : '') + diff.toFixed(1);
-      const el = document.getElementById('pnlDisplay');
-      el.className = 'pnl-val ' + (inrPnL >= 0 ? 'profit' : 'loss');
-      el.innerText = `${inrPnL >= 0 ? '+' : ''}₹${inrPnL.toFixed(2)} ($${usdPnL.toFixed(2)})`;
-    }
-
-    let chart = null, candleSeries = null, ema9Series = null, ema21Series = null, alarmLine = null;
-    let alarmTarget = null, alarmTriggered = false, refreshTimer = null;
-
-    function initChart() {
-      if (typeof LightweightCharts === 'undefined') return;
-      const container = document.getElementById('chart-container');
-      chart = LightweightCharts.createChart(container, {
-        layout: { background: { color: '#0b0e14' }, textColor: '#94a3b8' },
-        grid: { vertLines: { color: '#1a202c' }, horzLines: { color: '#1a202c' } },
-        rightPriceScale: { borderColor: '#2a2e39' },
-        timeScale: {
-          borderColor: '#2a2e39', timeVisible: true,
-          tickMarkFormatter: (t) => {
-            const d = new Date((t + 19800) * 1000);
-            return d.getUTCHours().toString().padStart(2,'0') + ':' + d.getUTCMinutes().toString().padStart(2,'0');
-          }
-        }
-      });
-      candleSeries = chart.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderUpColor: '#22c55e', borderDownColor: '#ef4444', wickUpColor: '#22c55e', wickDownColor: '#ef4444' });
-      ema9Series = chart.addLineSeries({ color: '#38bdf8', lineWidth: 2 });
-      ema21Series = chart.addLineSeries({ color: '#f59e0b', lineWidth: 2 });
-    }
-
-    async function fetchProducts() {
-      const baseUrl = getBaseUrl();
-      const msg = document.getElementById('statusMsg');
-      msg.innerText = 'Fetching BTC expiries...';
-      try {
-        const res = await fetch(`${baseUrl}/v2/products`);
-        const json = await res.json();
-        const contracts = (json.result || []).filter(p => p.underlying_asset?.symbol === 'BTC' && (p.contract_type === 'call_options' || p.contract_type === 'put_options') && p.state === 'live');
-        const expiries = new Map();
-        contracts.forEach(c => {
-          const exp = c.symbol.split('-').pop();
-          if (!expiries.has(exp) && c.settlement_time) expiries.set(exp, new Date(c.settlement_time).getTime());
-        });
-        const expSelect = document.getElementById('expirySelect');
-        expSelect.innerHTML = '';
-        [...expiries.entries()].sort((a,b) => a[1]-b[1]).forEach(([code]) => {
-          const opt = document.createElement('option');
-          opt.value = code; opt.innerText = code;
-          expSelect.appendChild(opt);
-        });
-        const tRes = await fetch(`${baseUrl}/v2/tickers/BTCUSD`).then(r => r.json());
-        const spot = parseFloat(tRes.result?.spot_price || 95000);
-        document.getElementById('spotDisplay').innerText = `BTC Spot: $${spot.toFixed(0)}`;
-        document.getElementById('strikeInput').value = Math.round(spot / 200) * 200;
-        loadChartData();
-      } catch (e) {
-        msg.innerText = 'Error: ' + e.message + ' (Tap Load)';
-      }
-    }
-
-    function calculateEMA(data, period) {
-      const k = 2 / (period + 1);
-      let ema = data[0].close;
-      return data.map((d, i) => { if (i > 0) ema = d.close * k + ema * (1 - k); return { time: d.time, value: ema }; });
-    }
-
-    async function loadChartData() {
-      const baseUrl = getBaseUrl();
-      const exp = document.getElementById('expirySelect').value;
-      const strike = document.getElementById('strikeInput').value;
-      const tf = document.getElementById('tfSelect').value;
-      const msg = document.getElementById('statusMsg');
-      if (!exp || !strike) return;
-
-      const ceSym = `C-BTC-${strike}-${exp}`, peSym = `P-BTC-${strike}-${exp}`;
-      const tfSec = { '1m': 60, '3m': 180, '5m': 300, '15m': 900 }[tf] || 300;
-      const end = Math.floor(Date.now() / 1000), start = end - (tfSec * 200);
-
-      try {
-        const [ceRes, peRes, ceTick, peTick] = await Promise.all([
-          fetch(`${baseUrl}/v2/history/candles?resolution=${tf}&symbol=${ceSym}&start=${start}&end=${end}`).then(r => r.json()),
-          fetch(`${baseUrl}/v2/history/candles?resolution=${tf}&symbol=${peSym}&start=${start}&end=${end}`).then(r => r.json()),
-          fetch(`${baseUrl}/v2/tickers/${ceSym}`).then(r => r.json()),
-          fetch(`${baseUrl}/v2/tickers/${peSym}`).then(r => r.json())
-        ]);
-        const ceMap = new Map((ceRes.result || []).map(c => [c.time, c]));
-        const combined = [];
-        (peRes.result || []).sort((a,b) => a.time - b.time).forEach(pe => {
-          const ce = ceMap.get(pe.time);
-          if (ce) combined.push({ time: pe.time, open: +(ce.open+pe.open).toFixed(2), high: +(ce.high+pe.high).toFixed(2), low: +(ce.low+pe.low).toFixed(2), close: +(ce.close+pe.close).toFixed(2) });
-        });
-        if (!combined.length) {
-          msg.innerText = `No candles for ${strike} ${exp}`;
-          return;
-        }
-
-        const liveCe = parseFloat(ceTick.result?.mark_price || combined[combined.length-1].close/2);
-        const livePe = parseFloat(peTick.result?.mark_price || combined[combined.length-1].close/2);
-        currentLiveCombined = +(liveCe + livePe).toFixed(2);
-        combined[combined.length-1].close = currentLiveCombined;
-
-        document.getElementById('cePrice').innerText = `$${liveCe.toFixed(1)}`;
-        document.getElementById('pePrice').innerText = `$${livePe.toFixed(1)}`;
-        document.getElementById('combPrice').innerText = `$${currentLiveCombined.toFixed(1)}`;
-        calcPnL();
-
-        if (candleSeries) {
-          candleSeries.setData(combined);
-          const ema9 = calculateEMA(combined, 9), ema21 = calculateEMA(combined, 21);
-          ema9Series.setData(ema9); ema21Series.setData(ema21);
-          const l9 = ema9[ema9.length-1].value, l21 = ema21[ema21.length-1].value;
-          document.getElementById('emaStatus').innerText = `EMA 9: ${l9.toFixed(1)} | EMA 21: ${l21.toFixed(1)}`;
-          const sigEl = document.getElementById('tradeSignal');
-          if (l9 > l21) {
-            sigEl.className = 'sig-buy-high';
-            sigEl.innerText = `BUY ${liveCe >= livePe ? 'CE' : 'PE'} (${strike})`;
-          } else {
-            sigEl.className = 'sig-buy-low';
-            sigEl.innerText = `BUY ${liveCe < livePe ? 'CE' : 'PE'} (${strike})`;
-          }
-        }
-
-        if (alarmTarget !== null && !alarmTriggered && Math.abs(currentLiveCombined - alarmTarget) <= 1.5) {
-          alarmTriggered = true;
-          alert(`ALERT! BTC Combined hit $${currentLiveCombined}`);
-        }
-        msg.innerText = `${strike} ${exp} (${tf}) • Live`;
-        if (refreshTimer) clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(loadChartData, 8000);
-      } catch (e) {
-        msg.innerText = 'Chart error: ' + e.message;
-      }
-    }
-
-    function toggleAlarm() {
-      const btn = document.getElementById('alarmBtn');
-      const val = parseFloat(document.getElementById('alarmPrice').value);
-      if (alarmTarget !== null) {
-        if (alarmLine && candleSeries) candleSeries.removePriceLine(alarmLine);
-        alarmLine = null; alarmTarget = null; alarmTriggered = false;
-        btn.innerText = 'Set Alert'; btn.classList.remove('active');
-        return;
-      }
-      if (!val) return;
-      alarmTarget = val; alarmTriggered = false;
-      if (candleSeries) {
-        alarmLine = candleSeries.createPriceLine({ price: val, color: '#f59e0b', lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: 'ALARM' });
-      }
-      btn.innerText = 'Clear'; btn.classList.add('active');
-    }
-
-    const chartScript = document.createElement('script');
-    chartScript.src = 'https://' + 'unpkg.com';
-    chartScript.onload = function() {
-      initChart();
-      fetchProducts();
-    };
-    chartScript.onerror = function() {
-      document.getElementById('statusMsg').innerText = 'Chart CDN blocked, loading prices...';
-      fetchProducts();
-    };
-    document.head.appendChild(chartScript);
-  </script>
+async function fetchJSON(url){
+ const r=await fetch(url,{headers:{'Accept':'application/json'}});
+ if(!r.ok) throw new Error('HTTP '+r.status);
+ const j=await r.json();
+ if(j.success===false) throw new Error(j.error?.message||'API returned error');
+ return j;
+}
+async function fetchProducts(){
+ clearTimeout(refreshTimer);setStatus('Loading BTC option contracts...');
+ try{
+  const j=await fetchJSON(base()+'/v2/products');
+  products=(j.result||[]).filter(p=>(p.underlying_asset?.symbol==='BTC'||/^([CP])-BTC-/.test(p.symbol||''))&&(isCall(p)||isPut(p))&&(!p.state||p.state==='live'));
+  if(!products.length) throw new Error('BTC options not found. Check selected Delta region.');
+  const exps=[...new Set(products.map(symbolExpiry).filter(Boolean))];
+  exps.sort((a,b)=>a.localeCompare(b));
+  $('expiry').innerHTML=exps.map(x=>`<option value="${x}">${x}</option>`).join('');
+  renderContractLists();
+  try{const t=await fetchJSON(base()+'/v2/tickers/BTCUSD');const spot=Number(t.result?.spot_price||t.result?.close||0);$('spot').textContent='BTC Spot: '+(spot?'$'+spot.toLocaleString():'Unavailable')}catch(e){$('spot').textContent='BTC Spot: unavailable'}
+  setStatus(`${products.length} BTC option contracts loaded. Select CE and PE.`);
+ }catch(e){setStatus('Contract loading error: '+e.message)}
+}
+function renderContractLists(){
+ const exp=$('expiry').value;
+ const list=products.filter(p=>symbolExpiry(p)===exp);
+ const calls=list.filter(isCall).sort((a,b)=>Number(a.strike_price||a.symbol.split('-')[2])-Number(b.strike_price||b.symbol.split('-')[2]));
+ const puts=list.filter(isPut).sort((a,b)=>Number(a.strike_price||a.symbol.split('-')[2])-Number(b.strike_price||b.symbol.split('-')[2]));
+ fillSelect('ceSelect',calls,'Select Call (CE)');
+ fillSelect('peSelect',puts,'Select Put (PE)');
+}
+function fillSelect(id,list,placeholder){
+ const s=$(id),old=s.value;
+ s.innerHTML=`<option value="">${placeholder}</option>`+list.map(p=>`<option value="${p.symbol}">${p.symbol}</option>`).join('');
+ if(list.some(p=>p.symbol===old))s.value=old;
+}
+function initChart(){
+ if(typeof LightweightCharts==='undefined'){setStatus('Chart library failed to load. Check internet and reload.');return}
+ chart=LightweightCharts.createChart($('chart-container'),{
+  width:$('chart-container').clientWidth,height:$('chart-container').clientHeight,
+  layout:{background:{color:'#0b0e14'},textColor:'#94a3b8'},
+  grid:{vertLines:{color:'#1a202c'},horzLines:{color:'#1a202c'}},
+  rightPriceScale:{borderColor:'#2a2e39'},
+  timeScale:{borderColor:'#2a2e39',timeVisible:true,secondsVisible:false}
+ });
+ candleSeries=chart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
+ ema9Series=chart.addLineSeries({color:'#38bdf8',lineWidth:2});
+ ema21Series=chart.addLineSeries({color:'#f59e0b',lineWidth:2});
+ new ResizeObserver(()=>chart.applyOptions({width:$('chart-container').clientWidth,height:$('chart-container').clientHeight})).observe($('chart-container'));
+}
+function ema(data,n){const k=2/(n+1);let v=data[0].close;return data.map((d,i)=>{if(i)v=d.close*k+v*(1-k);return{time:d.time,value:v}})}
+async function getCandles(symbol,tf){
+ const end=Math.floor(Date.now()/1000),secs={'1m':60,'3m':180,'5m':300,'15m':900}[tf]||300;
+ const start=end-secs*300;
+ const u=new URL(base()+'/v2/history/candles');
+ u.search=new URLSearchParams({resolution:tf,symbol,start:String(start),end:String(end)});
+ const j=await fetchJSON(u);
+ return (j.result||[]).map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)})).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.close)).sort((a,b)=>a.time-b.time);
+}
+async function getTicker(symbol){const j=await fetchJSON(base()+'/v2/tickers/'+encodeURIComponent(symbol));return j.result||{}}
+async function loadChartData(){
+ clearTimeout(refreshTimer);
+ const ce=$('ceSelect').value,pe=$('peSelect').value,tf=$('tf').value;
+ if(!ce||!pe){setStatus('Please select both CE and PE contracts.');return}
+ setStatus('Loading CE + PE candles and live premiums...');
+ try{
+  const [cc,pc,ct,pt]=await Promise.all([getCandles(ce,tf),getCandles(pe,tf),getTicker(ce),getTicker(pe)]);
+  const pm=new Map(pc.map(c=>[c.time,c]));
+  const combined=cc.filter(c=>pm.has(c.time)).map(c=>{
+   const p=pm.get(c.time);return{time:c.time,open:+(c.open+p.open).toFixed(2),high:+(c.high+p.high).toFixed(2),low:+(c.low+p.low).toFixed(2),close:+(c.close+p.close).toFixed(2)}
+  });
+  const ceLive=priceFromTicker(ct),peLive=priceFromTicker(pt);
+  if(ceLive>0&&peLive>0){
+   liveCombined=+(ceLive+peLive).toFixed(2);
+   $('cePrice').textContent='$'+ceLive.toFixed(2);$('pePrice').textContent='$'+peLive.toFixed(2);$('combined').textContent='$'+liveCombined.toFixed(2);
+  }else if(combined.length){liveCombined=combined[combined.length-1].close;$('combined').textContent='$'+liveCombined.toFixed(2)}
+  calcPnL();
+  if(!combined.length)throw new Error('No matching candle history for this CE/PE pair. Try another expiry or strike.');
+  if(liveCombined>0){const last=combined[combined.length-1];last.close=liveCombined;last.high=Math.max(last.high,liveCombined);last.low=Math.min(last.low,liveCombined)}
+  candleSeries.setData(combined);
+  const e9=ema(combined,9),e21=ema(combined,21);ema9Series.setData(e9);ema21Series.setData(e21);
+  const a=e9[e9.length-1].value,b=e21[e21.length-1].value;
+  $('ema').textContent=`EMA 9: ${a.toFixed(2)} | EMA 21: ${b.toFixed(2)}`;
+  $('signal').textContent=a>b?'Bullish':'Bearish';$('signal').style.color=a>b?'#4ade80':'#f87171';
+  chart.timeScale().fitContent();
+  if(alarmTarget!==null&&!alarmTriggered&&Math.abs(liveCombined-alarmTarget)<=1.5){alarmTriggered=true;alert('BTC CE+PE combined premium reached $'+liveCombined.toFixed(2))}
+  setStatus(`LIVE • CE: ${ce} • PE: ${pe} • ${tf} • refresh 8 sec`);
+  refreshTimer=setTimeout(loadChartData,8000);
+ }catch(e){setStatus('Chart/data error: '+e.message)}
+}
+function calcPnL(){
+ const entry=Number($('entry').value)||0,lots=Number($('lots').value)||0,rate=Number($('rate').value)||85;
+ const custom=Number($('exit').value),exit=custom>0?custom:liveCombined;
+ if(!entry||!exit){$('points').value='0';return}
+ const diff=$('side').value==='BUY'?exit-entry:entry-exit,usd=diff*lots*.001,inr=usd*rate;
+ $('points').value=(diff>=0?'+':'')+diff.toFixed(2);
+ $('pnl').textContent=`${inr>=0?'+':''}₹${inr.toFixed(2)} ($${usd.toFixed(2)})`;
+ $('pnl').className=inr>=0?'profit':'loss';
+}
+function toggleAlarm(){
+ const b=$('alarmBtn');
+ if(alarmTarget!==null){alarmTarget=null;alarmTriggered=false;b.textContent='Set Alert';b.style.background='#2962ff';return}
+ const v=Number($('alarmPrice').value);if(!(v>0)){alert('Enter a valid alert premium');return}
+ alarmTarget=v;alarmTriggered=false;b.textContent='Clear Alert';b.style.background='#ef4444';
+}
+window.addEventListener('load',()=>{if(typeof LightweightCharts==='undefined')setStatus('Chart library unavailable. Check internet connection.');else{initChart();fetchProducts()}});
+</script>
 </body>
 </html>
