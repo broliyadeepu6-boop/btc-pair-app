@@ -9,10 +9,6 @@
   <link rel="icon" href="app_icon.png" />
   <link rel="apple-touch-icon" href="app_icon.png" />
   <title>Deepu Intraday</title>
-    <script>
-    document.write('<scr' + 'ipt src="https://' + 'unpkg.com"></scr' + 'ipt>');
-    </script>
-  
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0b0e14; color: #e2e8f0; display: flex; flex-direction: column; min-height: 100vh; }
@@ -46,7 +42,7 @@
     .sig-buy-low { color: #f87171; }
 
     #chart-container { height: 310px; width: 100%; position: relative; }
-    .status-msg { position: absolute; top: 8px; left: 8px; z-index: 20; background: rgba(19, 23, 34, 0.85); padding: 4px 8px; border-radius: 4px; font-size: 11px; color: #cbd5e1; }
+    .status-msg { position: absolute; top: 8px; left: 8px; z-index: 20; background: rgba(19, 23, 34, 0.9); padding: 5px 9px; border-radius: 4px; font-size: 11px; color: #facc15; }
 
     .panel { background: #131722; padding: 10px; border-top: 1px solid #2a2e39; }
     .panel-title { font-size: 12px; font-weight: 700; color: #f59e0b; margin-bottom: 8px; display: flex; justify-content: space-between; }
@@ -96,8 +92,8 @@
     <select id="expirySelect"></select>
     <input type="number" id="strikeInput" step="200" placeholder="Strike" />
     <select id="apiRegion" onchange="fetchProducts()">
+      <option value="global" selected>Delta Global</option>
       <option value="india">Delta India</option>
-      <option value="global">Delta Global</option>
     </select>
     <button class="btn-load" onclick="loadChartData()">Load</button>
   </div>
@@ -123,7 +119,7 @@
   </div>
 
   <div id="chart-container">
-    <div class="status-msg" id="statusMsg">Connecting to Delta India...</div>
+    <div class="status-msg" id="statusMsg">Loading chart engine...</div>
   </div>
 
   <div class="panel">
@@ -221,10 +217,11 @@
       el.innerText = `${inrPnL >= 0 ? '+' : ''}₹${inrPnL.toFixed(2)} ($${usdPnL.toFixed(2)})`;
     }
 
-    let chart, candleSeries, ema9Series, ema21Series, alarmLine = null;
+    let chart = null, candleSeries = null, ema9Series = null, ema21Series = null, alarmLine = null;
     let alarmTarget = null, alarmTriggered = false, refreshTimer = null;
 
     function initChart() {
+      if (typeof LightweightCharts === 'undefined') return;
       const container = document.getElementById('chart-container');
       chart = LightweightCharts.createChart(container, {
         layout: { background: { color: '#0b0e14' }, textColor: '#94a3b8' },
@@ -245,7 +242,8 @@
 
     async function fetchProducts() {
       const baseUrl = getBaseUrl();
-      document.getElementById('statusMsg').innerText = 'Loading expiries...';
+      const msg = document.getElementById('statusMsg');
+      msg.innerText = 'Fetching BTC expiries...';
       try {
         const res = await fetch(`${baseUrl}/v2/products`);
         const json = await res.json();
@@ -268,7 +266,7 @@
         document.getElementById('strikeInput').value = Math.round(spot / 200) * 200;
         loadChartData();
       } catch (e) {
-        document.getElementById('statusMsg').innerText = 'Network error. Switch region & tap Load.';
+        msg.innerText = 'Error: ' + e.message + ' (Tap Load)';
       }
     }
 
@@ -283,6 +281,7 @@
       const exp = document.getElementById('expirySelect').value;
       const strike = document.getElementById('strikeInput').value;
       const tf = document.getElementById('tfSelect').value;
+      const msg = document.getElementById('statusMsg');
       if (!exp || !strike) return;
 
       const ceSym = `C-BTC-${strike}-${exp}`, peSym = `P-BTC-${strike}-${exp}`;
@@ -303,7 +302,7 @@
           if (ce) combined.push({ time: pe.time, open: +(ce.open+pe.open).toFixed(2), high: +(ce.high+pe.high).toFixed(2), low: +(ce.low+pe.low).toFixed(2), close: +(ce.close+pe.close).toFixed(2) });
         });
         if (!combined.length) {
-          document.getElementById('statusMsg').innerText = `No candles for ${strike} ${exp}`;
+          msg.innerText = `No candles for ${strike} ${exp}`;
           return;
         }
 
@@ -317,30 +316,31 @@
         document.getElementById('combPrice').innerText = `$${currentLiveCombined.toFixed(1)}`;
         calcPnL();
 
-        candleSeries.setData(combined);
-        const ema9 = calculateEMA(combined, 9), ema21 = calculateEMA(combined, 21);
-        ema9Series.setData(ema9); ema21Series.setData(ema21);
-
-        const l9 = ema9[ema9.length-1].value, l21 = ema21[ema21.length-1].value;
-        document.getElementById('emaStatus').innerText = `EMA 9: ${l9.toFixed(1)} | EMA 21: ${l21.toFixed(1)}`;
-        const sigEl = document.getElementById('tradeSignal');
-        if (l9 > l21) {
-          sigEl.className = 'sig-buy-high';
-          sigEl.innerText = `BUY ${liveCe >= livePe ? 'CE' : 'PE'} (${strike})`;
-        } else {
-          sigEl.className = 'sig-buy-low';
-          sigEl.innerText = `BUY ${liveCe < livePe ? 'CE' : 'PE'} (${strike})`;
+        if (candleSeries) {
+          candleSeries.setData(combined);
+          const ema9 = calculateEMA(combined, 9), ema21 = calculateEMA(combined, 21);
+          ema9Series.setData(ema9); ema21Series.setData(ema21);
+          const l9 = ema9[ema9.length-1].value, l21 = ema21[ema21.length-1].value;
+          document.getElementById('emaStatus').innerText = `EMA 9: ${l9.toFixed(1)} | EMA 21: ${l21.toFixed(1)}`;
+          const sigEl = document.getElementById('tradeSignal');
+          if (l9 > l21) {
+            sigEl.className = 'sig-buy-high';
+            sigEl.innerText = `BUY ${liveCe >= livePe ? 'CE' : 'PE'} (${strike})`;
+          } else {
+            sigEl.className = 'sig-buy-low';
+            sigEl.innerText = `BUY ${liveCe < livePe ? 'CE' : 'PE'} (${strike})`;
+          }
         }
 
         if (alarmTarget !== null && !alarmTriggered && Math.abs(currentLiveCombined - alarmTarget) <= 1.5) {
           alarmTriggered = true;
           alert(`ALERT! BTC Combined hit $${currentLiveCombined}`);
         }
-        document.getElementById('statusMsg').innerText = `${strike} ${exp} (${tf}) • Live`;
+        msg.innerText = `${strike} ${exp} (${tf}) • Live`;
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(loadChartData, 8000);
       } catch (e) {
-        document.getElementById('statusMsg').innerText = 'Error loading chart. Tap Load.';
+        msg.innerText = 'Chart error: ' + e.message;
       }
     }
 
@@ -348,19 +348,30 @@
       const btn = document.getElementById('alarmBtn');
       const val = parseFloat(document.getElementById('alarmPrice').value);
       if (alarmTarget !== null) {
-        if (alarmLine) candleSeries.removePriceLine(alarmLine);
+        if (alarmLine && candleSeries) candleSeries.removePriceLine(alarmLine);
         alarmLine = null; alarmTarget = null; alarmTriggered = false;
         btn.innerText = 'Set Alert'; btn.classList.remove('active');
         return;
       }
       if (!val) return;
       alarmTarget = val; alarmTriggered = false;
-      alarmLine = candleSeries.createPriceLine({ price: val, color: '#f59e0b', lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: 'ALARM' });
+      if (candleSeries) {
+        alarmLine = candleSeries.createPriceLine({ price: val, color: '#f59e0b', lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: 'ALARM' });
+      }
       btn.innerText = 'Clear'; btn.classList.add('active');
     }
 
-    initChart();
-    fetchProducts();
+    const chartScript = document.createElement('script');
+    chartScript.src = 'https://' + 'unpkg.com';
+    chartScript.onload = function() {
+      initChart();
+      fetchProducts();
+    };
+    chartScript.onerror = function() {
+      document.getElementById('statusMsg').innerText = 'Chart CDN blocked, loading prices...';
+      fetchProducts();
+    };
+    document.head.appendChild(chartScript);
   </script>
 </body>
 </html>
