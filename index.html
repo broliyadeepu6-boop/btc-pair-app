@@ -1,1245 +1,352 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BTC Pair Tracker Pro (9/21 EMA + 2D Zoom/Pan & Alarm)</title>
-<style>
-  body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
-  .container { max-width: 920px; margin: auto; }
-  h1 { font-size: 1.35rem; margin: 0 0 4px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-  .sub { font-size: 0.82rem; color: #94a3b8; margin-bottom: 14px; }
-  .card { background: #1e293b; border-radius: 10px; padding: 14px; margin-bottom: 14px; border: 1px solid #334155; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-  label { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px; }
-  select, input, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.9rem; box-sizing: border-box; }
-  button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 10px; padding: 10px; }
-  button:hover { background: #0369a1; }
-  .strike-trigger { text-align: left; background: #0f172a; border: 1px solid #475569; color: #fff; margin-top: 0; padding: 8px 10px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
-  .strike-trigger:hover { background: #1e293b; border-color: #38bdf8; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; text-align: center; }
-  .stat-box { background: #0f172a; padding: 11px; border-radius: 8px; border: 1px solid #334155; }
-  .stat-title { font-size: 0.74rem; color: #94a3b8; }
-  .stat-val { font-size: 1.25rem; font-weight: bold; margin-top: 4px; color: #f8fafc; }
-  .stat-sub { font-size: 0.72rem; color: #94a3b8; margin-top: 3px; }
-  .combined { color: #4ade80; }
-  .target-box { border-color: #eab308; background: #18181b; }
-  .target-val { color: #facc15; }
-  .alert-hit { background: #7f1d1d !important; border-color: #ef4444 !important; animation: pulseBorder 1s infinite; }
-  @keyframes pulseBorder { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 50% { box-shadow: 0 0 14px 4px rgba(239, 68, 68, 0.9); } }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="app_icon.png" />
+  <link rel="apple-touch-icon" href="app_icon.png" />
+  <title>Deepu Intraday</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b0e14; color: #e2e8f0; display: flex; flex-direction: column; min-height: 100vh; }
+    
+    #lockScreen { position: fixed; inset: 0; background: #0b0e14; z-index: 999; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .lock-card { background: #131722; border: 1px solid #2a2e39; border-radius: 14px; padding: 24px; width: 100%; max-width: 360px; text-align: center; }
+    .lock-card img { width: 76px; height: 76px; border-radius: 50%; margin-bottom: 10px; border: 2px solid #f59e0b; object-fit: cover; }
+    .lock-card h2 { color: #f59e0b; margin-bottom: 6px; font-size: 20px; }
+    .lock-card p { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+    .lock-card input { width: 100%; padding: 11px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #363a45; background: #1e222d; color: #fff; font-size: 15px; }
+    .lock-card button { width: 100%; padding: 11px; border-radius: 8px; border: none; background: #0284c7; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
 
-  .alarm-banner { display: none; background: #991b1b; border: 2px solid #f87171; color: #fff; padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .alarm-banner.active { display: flex; }
-  .alarm-stop-btn { width: auto; margin: 0; background: #fef08a; color: #0f172a; padding: 8px 16px; font-weight: 700; }
+    .header { background: #131722; padding: 10px 12px; border-bottom: 1px solid #2a2e39; display: flex; justify-content: space-between; align-items: center; }
+    .title-box { display: flex; align-items: center; gap: 8px; }
+    .title-box img { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #f59e0b; object-fit: cover; }
+    .title-box h1 { font-size: 15px; font-weight: 700; color: #f59e0b; }
+    .spot-tag { font-size: 11px; color: #94a3b8; }
+    .controls { background: #131722; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; border-bottom: 1px solid #2a2e39; }
+    select, input, button { background: #1e222d; color: #f8fafc; border: 1px solid #363a45; border-radius: 6px; padding: 7px 8px; font-size: 12px; outline: none; }
+    button.btn-load { background: #2962ff; border-color: #2962ff; font-weight: 600; }
 
-  .chart-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; background: #0f172a; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; }
-  .chart-controls label { margin: 0; display: inline-flex; align-items: center; gap: 5px; color: #e2e8f0; font-size: 0.8rem; cursor: pointer; }
-  .chart-controls input[type="checkbox"] { width: auto; accent-color: #f97316; }
-  .chart-controls input[type="number"] { width: 85px; padding: 5px 7px; font-size: 0.85rem; border-color: #f97316; }
-  .btn-sm { width: auto; margin: 0; padding: 5px 9px; font-size: 0.78rem; background: #334155; }
-  .btn-sm:hover { background: #475569; }
-  .btn-alarm-test { background: #b45309; }
+    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px; background: #0f131a; border-bottom: 1px solid #2a2e39; }
+    .card { background: #161b26; padding: 6px 8px; border-radius: 6px; border: 1px solid #232936; }
+    .card-label { font-size: 10px; color: #94a3b8; }
+    .card-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .ce-color { color: #38bdf8; }
+    .pe-color { color: #f472b6; }
+    .comb-color { color: #facc15; }
+    .signal-bar { padding: 6px 12px; font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; background: #1a202c; border-bottom: 1px solid #2a2e39; }
+    .sig-buy-high { color: #4ade80; }
+    .sig-buy-low { color: #f87171; }
 
-  .ema-legend { display: flex; gap: 12px; font-size: 0.76rem; margin-bottom: 6px; flex-wrap: wrap; align-items: center; }
-  .dot-9 { display: inline-block; width: 10px; height: 3px; background: #38bdf8; vertical-align: middle; margin-right: 4px; }
-  .dot-21 { display: inline-block; width: 10px; height: 3px; background: #facc15; vertical-align: middle; margin-right: 4px; }
-  .dot-comb { display: inline-block; width: 10px; height: 3px; background: #4ade80; vertical-align: middle; margin-right: 4px; }
+    #chart-container { height: 310px; width: 100%; position: relative; }
+    .status-msg { position: absolute; top: 8px; left: 8px; z-index: 20; background: rgba(19, 23, 34, 0.85); padding: 4px 8px; border-radius: 4px; font-size: 11px; color: #cbd5e1; }
 
-  .chart-wrap { position: relative; }
-  canvas { width: 100%; height: 320px; background: #0f172a; border-radius: 8px; border: 1px solid #334155; display: block; touch-action: none; cursor: grab; }
-  canvas:active { cursor: grabbing; }
-  .hover-bar { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; font-size: 0.78rem; color: #e2e8f0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
-  .table-wrap { max-height: 280px; overflow-y: auto; margin-top: 12px; border: 1px solid #334155; border-radius: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid #334155; }
-  th { background: #0f172a; position: sticky; top: 0; color: #94a3b8; z-index: 1; }
-  td:first-child, th:first-child { text-align: left; }
-  .status { font-size: 0.78rem; color: #38bdf8; font-weight: normal; }
+    .panel { background: #131722; padding: 10px; border-top: 1px solid #2a2e39; }
+    .panel-title { font-size: 12px; font-weight: 700; color: #f59e0b; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .alarm-row { display: flex; gap: 6px; }
+    .alarm-row input { flex: 1; }
+    .btn-alarm { background: #f59e0b; color: #000; font-weight: 700; border: none; padding: 7px 14px; }
+    .btn-alarm.active { background: #ef4444; color: #fff; }
 
-  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50; align-items: center; justify-content: center; padding: 14px; }
-  .modal-backdrop.open { display: flex; }
-  .modal-box { background: #1e293b; border: 1px solid #475569; border-radius: 12px; width: 100%; max-width: 420px; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; }
-  .modal-header { padding: 12px 14px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 1rem; }
-  .modal-close { width: auto; margin: 0; padding: 4px 10px; background: transparent; color: #94a3b8; font-size: 1.2rem; }
-  .modal-search { padding: 10px 14px; border-bottom: 1px solid #334155; }
-  .modal-list { overflow-y: auto; flex: 1; }
-  .strike-item { padding: 12px 16px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 0.95rem; }
-  .strike-item:hover { background: #0f172a; }
-  .strike-item.selected { background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-weight: 600; }
-  .radio-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #64748b; display: inline-block; position: relative; }
-  .strike-item.selected .radio-dot { border-color: #38bdf8; }
-  .strike-item.selected .radio-dot::after { content: ""; width: 8px; height: 8px; background: #38bdf8; border-radius: 50%; position: absolute; top: 2px; left: 2px; }
-
-  #loginGate { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; background:#020617; }
-  #loginGate .login-card { width:100%; max-width:360px; padding:24px; border:1px solid #334155; border-radius:16px; background:#1e293b; box-shadow:0 20px 60px #0008; }
-  #loginGate h2 { margin:0 0 8px; color:#38bdf8; }
-  #loginGate p { color:#94a3b8; font-size:.88rem; }
-  #loginError { color:#f87171; min-height:20px; font-size:.82rem; }
-  #changePasswordBtn { background:#475569; }
-</style>
+    .calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .calc-field label { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 3px; }
+    .calc-field input, .calc-field select { width: 100%; }
+    .pnl-result { background: #0f131a; border: 1px solid #2a2e39; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; }
+    .pnl-val { font-size: 16px; font-weight: 800; }
+    .profit { color: #22c55e; }
+    .loss { color: #ef4444; }
+  </style>
 </head>
 <body>
-<div id="loginGate">
-  <div class="login-card">
-    <h2>₿ BTC Tracker Lock</h2>
-    <p>चार्ट खोलने के लिए पासवर्ड डालें।</p>
-    <label for="appPasswordInput">Password</label>
-    <input id="appPasswordInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Password डालें">
-    <button type="button" onclick="unlockTracker()">Unlock</button>
-    <button type="button" id="changePasswordBtn" onclick="changeAppPassword()">पासवर्ड बदलें</button>
-    <div id="loginError"></div>
-  </div>
-</div>
-<div class="container" id="trackerApp" style="display:none">
-  <h1><span>₿ BTC Pair Tracker Pro</span> <span id="status" class="status">CONNECTING...</span></h1>
-  <div class="sub">CALL + PUT Combined Premium · 9/21 EMA Signals · Free Pan (ऊपर-नीचे/दाएं-बाएं) & Zoom</div>
 
-  <div class="alarm-banner" id="alarmBanner">
-    <div>
-      <strong style="font-size:1rem;">🚨 ALARM HIT! Target Level Crossed</strong>
-      <div id="alarmBannerText" style="font-size:0.84rem; margin-top:2px;">Combined Premium ने आपकी लाइन को पार कर लिया है!</div>
+  <div id="lockScreen">
+    <div class="lock-card">
+      <img src="app_icon.png" alt="Logo" />
+      <h2>Deepu Intraday Edge</h2>
+      <p>App kholne ke liye password dalein (Default: 1234)</p>
+      <input type="password" id="passInput" placeholder="Password dalein..." />
+      <button onclick="unlockApp()">Unlock App</button>
     </div>
-    <button type="button" class="alarm-stop-btn" onclick="stopAlarm()">Alarm बंद करें</button>
   </div>
 
-  <div class="card">
-    <div class="grid">
+  <div class="header">
+    <div class="title-box">
+      <img src="app_icon.png" alt="Logo" />
       <div>
-        <label>Expiry Date</label>
-        <select id="expirySelect"></select>
+        <h1>Deepu Intraday</h1>
+        <div class="spot-tag" id="spotDisplay">BTC Spot: Loading...</div>
       </div>
-      <div>
-        <label>CALL (CE) Strike</label>
-        <button type="button" class="strike-trigger" id="ceBtn" onclick="openStrikeModal('CE')">
-          <span id="ceBtnText">Select CE</span> <span>▼</span>
-        </button>
-        <input type="hidden" id="ceSelect">
+    </div>
+    <select id="tfSelect" onchange="loadChartData()">
+      <option value="1m">1m</option>
+      <option value="3m">3m</option>
+      <option value="5m" selected>5m</option>
+      <option value="15m">15m</option>
+    </select>
+  </div>
+
+  <div class="controls">
+    <select id="expirySelect"></select>
+    <input type="number" id="strikeInput" step="200" placeholder="Strike" />
+    <select id="apiRegion">
+      <option value="https://delta.exchange">Delta India</option>
+      <option value="https://delta.exchange">Delta Global</option>
+    </select>
+    <button class="btn-load" onclick="loadChartData()">Load</button>
+  </div>
+
+  <div class="stats-bar">
+    <div class="card">
+      <div class="card-label">Combined (CE+PE)</div>
+      <div class="card-val comb-color" id="combPrice">--</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Call (CE)</div>
+      <div class="card-val ce-color" id="cePrice">--</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Put (PE)</div>
+      <div class="card-val pe-color" id="pePrice">--</div>
+    </div>
+  </div>
+
+  <div class="signal-bar">
+    <span id="emaStatus">EMA 9: -- | EMA 21: --</span>
+    <span id="tradeSignal">Scanning...</span>
+  </div>
+
+  <div id="chart-container">
+    <div class="status-msg" id="statusMsg">Connecting...</div>
+  </div>
+
+  <div class="panel">
+    <div class="alarm-row">
+      <input type="number" id="alarmPrice" step="0.5" placeholder="Alert Level (e.g. 465)" />
+      <button class="btn-alarm" id="alarmBtn" onclick="toggleAlarm()">Set Alert</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">
+      <span>💰 Live Profit / Loss Calculator</span>
+      <span style="color:#94a3b8; font-weight:normal;">1 Lot = 0.001 BTC</span>
+    </div>
+    <div class="calc-grid">
+      <div class="calc-field">
+        <label>Entry Price ($)</label>
+        <input type="number" id="calcEntry" step="0.5" value="465" oninput="calcPnL()" />
       </div>
-      <div>
-        <label>PUT (PE) Strike</label>
-        <button type="button" class="strike-trigger" id="peBtn" onclick="openStrikeModal('PE')">
-          <span id="peBtnText">Select PE</span> <span>▼</span>
-        </button>
-        <input type="hidden" id="peSelect">
+      <div class="calc-field">
+        <label>Lots (Qty)</label>
+        <input type="number" id="calcLots" step="1" value="10" oninput="calcPnL()" />
       </div>
-      <div>
-        <label>Chart Timeframe</label>
-        <select id="timeframeSelect">
-          <option value="1m">1 Minute</option>
-          <option value="3m">3 Minutes</option>
-          <option value="5m" selected>5 Minutes</option>
+      <div class="calc-field">
+        <label>Position</label>
+        <select id="calcSide" onchange="calcPnL()">
+          <option value="BUY">BUY (Long)</option>
+          <option value="SELL">SELL (Short)</option>
         </select>
       </div>
-      <div>
-        <label>खास समय का जोड़ (IST)</label>
-        <input type="time" id="targetTime" value="09:00">
+    </div>
+    <div class="calc-grid">
+      <div class="calc-field">
+        <label>Exit Price (0 = Live)</label>
+        <input type="number" id="calcExit" step="0.5" placeholder="Live Price" oninput="calcPnL()" />
       </div>
-      <div>
-        <label>Auto Refresh</label>
-        <select id="refreshSelect">
-          <option value="3000">3 seconds</option>
-          <option value="5000" selected>5 seconds</option>
-          <option value="10000">10 seconds</option>
-        </select>
+      <div class="calc-field">
+        <label>USD Rate (₹)</label>
+        <input type="number" id="usdRate" step="0.5" value="85" oninput="calcPnL()" />
       </div>
-      <div>
-        <label>Price Field</label>
-        <select id="priceField">
-          <option value="close">Last Traded / Close</option>
-          <option value="mark_price">Mark Price</option>
-          <option value="mid">Bid/Ask Midpoint</option>
-        </select>
-      </div>
-      <div>
-        <label>Alarm Condition (लाइन पर)</label>
-        <select id="alarmCondition">
-          <option value="both" selected>ऊपर या नीचे क्रॉस करे (Both)</option>
-          <option value="above">लाइन के ऊपर जाए (Above ≥)</option>
-          <option value="below">लाइन के नीचे जाए (Below ≤)</option>
-        </select>
+      <div class="calc-field">
+        <label>Points</label>
+        <input type="text" id="calcPts" readonly value="0.0" />
       </div>
     </div>
-    <button onclick="manualRefresh()">Refresh Live & History</button>
-  </div>
-
-  <div class="card stats" id="statsCard">
-    <div class="stat-box">
-      <div class="stat-title" id="ceLabel">CALL (CE)</div>
-      <div class="stat-val" id="cePrice">—</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-title" id="peLabel">PUT (PE)</div>
-      <div class="stat-val" id="pePrice">—</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-title">LIVE COMBINED</div>
-      <div class="stat-val combined" id="totalPrice">—</div>
-    </div>
-    <div class="stat-box target-box">
-      <div class="stat-title" id="targetLabel">09:00 AM का जोड़</div>
-      <div class="stat-val target-val" id="targetPrice">—</div>
-      <div class="stat-sub" id="targetSub">Select strike</div>
+    <div class="pnl-result">
+      <span style="font-size:12px; color:#94a3b8;">Net Profit / Loss:</span>
+      <span class="pnl-val profit" id="pnlDisplay">₹0.00 ($0.00)</span>
     </div>
   </div>
 
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:4px;">
-      <strong id="chartTitle">Combined Premium · 5-Minute Chart</strong>
-      <span style="font-size:0.76rem; color:#94a3b8;">1 उंगली से चारों तरफ (ऊपर-नीचे/दाएं-बाएं) खिसकाएं · 2 उंगलियों से Zoom करें</span>
-    </div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
 
-    <div class="ema-legend">
-      <span><i class="dot-comb"></i>Combined</span>
-      <span style="color:#38bdf8;"><i class="dot-9"></i>9 EMA</span>
-      <span style="color:#facc15;"><i class="dot-21"></i>21 EMA</span>
-      <span style="color:#4ade80;">▲ BUY CALL / BUY PUT (9 EMA ऊपर क्रॉस)</span>
-      <span style="color:#f87171;">▼ BUY CALL / BUY PUT (9 EMA नीचे क्रॉस)</span>
-    </div>
+    let currentLiveCombined = 0;
+    const savedPass = localStorage.getItem('btc_app_pass') || '1234';
+    if (sessionStorage.getItem('btc_unlocked') === '1') {
+      document.getElementById('lockScreen').style.display = 'none';
+    }
 
-    <div class="chart-controls">
-      <label><input type="checkbox" id="showEma" checked> 9/21 EMA</label>
-      <label><input type="checkbox" id="showHLine" checked> अलार्म लाइन</label>
-      <label style="color:#f97316;">लेवल: <input type="number" id="hLinePrice" step="0.5" value="200"></label>
-      <label><input type="checkbox" id="alarmEnabled" checked> 🚨 अलार्म</label>
-      <button type="button" class="btn-sm" onclick="centerHLine()">लाइन सेंटर</button>
-      <button type="button" class="btn-sm" onclick="zoomChart(0.75)">Zoom +</button>
-      <button type="button" class="btn-sm" onclick="zoomChart(1.35)">Zoom -</button>
-      <button type="button" class="btn-sm" onclick="resetZoom()">Reset View</button>
-      <button type="button" class="btn-sm btn-alarm-test" onclick="enableNotificationsAndTest()">🔔 नोटिफिकेशन टेस्ट/चालू</button>
-      <button type="button" class="btn-sm" onclick="changeAppPassword()">🔐 पासवर्ड बदलें</button>
-    </div>
-
-    <div class="hover-bar" id="hoverBar">
-      <span>समय: <strong id="hoverTime" style="color:#38bdf8;">—</strong></span>
-      <span>CE: <strong id="hoverCe">—</strong></span>
-      <span>PE: <strong id="hoverPe">—</strong></span>
-      <span>जोड़: <strong id="hoverTotal" style="color:#4ade80;">—</strong></span>
-      <span>9 EMA: <strong id="hoverEma9" style="color:#38bdf8;">—</strong></span>
-      <span>21 EMA: <strong id="hoverEma21" style="color:#facc15;">—</strong></span>
-    </div>
-    <div class="chart-wrap">
-      <canvas id="chart" width="880" height="320"></canvas>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Time (IST)</th>
-            <th>CE Close</th>
-            <th>PE Close</th>
-            <th>Combined</th>
-            <th>9 EMA</th>
-            <th>21 EMA</th>
-          </tr>
-        </thead>
-        <tbody id="historyTable"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="strikeModal" onclick="if(event.target===this) closeStrikeModal()">
-  <div class="modal-box">
-    <div class="modal-header">
-      <span id="modalTitle">Select Strike</span>
-      <button type="button" class="modal-close" onclick="closeStrikeModal()">✕</button>
-    </div>
-    <div class="modal-search">
-      <input type="text" id="strikeSearchInput" placeholder="Strike search karein (jaise 43200)..." oninput="renderStrikeList()">
-    </div>
-    <div class="modal-list" id="strikeModalList"></div>
-  </div>
-</div>
-
-<script>
-const API_BASE = "https://api.india.delta.exchange/v2";
-let allOptions = [];
-let currentCalls = [];
-let currentPuts = [];
-let modalType = "CE";
-let timer = null;
-let historyData = [];
-let hoverIndex = -1;
-let userHasPanned = false;
-
-// Horizontal & Vertical Zoom / Pan state
-let viewStart = 0;
-let viewEnd = 0;
-let yOffset = 0;      // Vertical pan offset in price units
-let yZoomFactor = 1;  // Vertical zoom scale (1 = auto fit, >1 = zoomed in vertically)
-
-let isPanning = false;
-let panStartX = 0;
-let panStartY = 0;
-let panStartViewStart = 0;
-let panStartViewEnd = 0;
-let panStartYOffset = 0;
-let pinchStartDist = 0;
-let pinchStartSpan = 0;
-let pinchStartYZoom = 1;
-
-// Horizontal line & Alarm state
-let hLineValue = 200;
-let isDraggingHLine = false;
-let chartBounds = { padLeft: 48, padRight: 62, padTop: 26, padBottom: 38, min: 0, max: 100, w: 770, h: 256, sIdx: 0, eIdx: 0 };
-let lastKnownTotal = null;
-let alarmRinging = false;
-let alarmBeepInterval = null;
-let audioCtx = null;
-let lastNotifiedSignalKey = "";
-let signalBaselineSet = false;
-
-// Basic in-app lock. Default password is 85866; user can change it on this device.
-function getAppPassword() { return localStorage.getItem("btc_tracker_app_password") || "85866"; }
-function unlockTracker() {
-  const input = document.getElementById("appPasswordInput");
-  if (input.value === getAppPassword()) {
-    document.getElementById("loginGate").style.display = "none";
-    document.getElementById("trackerApp").style.display = "block";
-    document.getElementById("loginError").textContent = "";
-    if (!window.__trackerStarted) { window.__trackerStarted = true; init(); }
-  } else {
-    document.getElementById("loginError").textContent = "गलत पासवर्ड। दोबारा कोशिश करें।";
-    input.select();
-  }
-}
-function changeAppPassword() {
-  const oldPass = prompt("पुराना पासवर्ड डालें:");
-  if (oldPass === null) return;
-  if (oldPass !== getAppPassword()) { alert("पुराना पासवर्ड गलत है।"); return; }
-  const next = prompt("नया पासवर्ड डालें (कम से कम 4 अक्षर/अंक):");
-  if (next === null) return;
-  if (next.trim().length < 4) { alert("पासवर्ड कम से कम 4 अक्षर/अंक का होना चाहिए।"); return; }
-  localStorage.setItem("btc_tracker_app_password", next.trim());
-  alert("पासवर्ड बदल गया है।");
-}
-document.getElementById("appPasswordInput").addEventListener("keydown", e => { if (e.key === "Enter") unlockTracker(); });
-
-function savePrefs() {
-  const prefs = {
-    expiry: document.getElementById("expirySelect").value,
-    ce: document.getElementById("ceSelect").value,
-    pe: document.getElementById("peSelect").value,
-    timeframe: document.getElementById("timeframeSelect").value,
-    targetTime: document.getElementById("targetTime").value,
-    refresh: document.getElementById("refreshSelect").value,
-    priceField: document.getElementById("priceField").value,
-    alarmCondition: document.getElementById("alarmCondition").value,
-    showEma: document.getElementById("showEma").checked,
-    showHLine: document.getElementById("showHLine").checked,
-    hLineValue: hLineValue,
-    alarmEnabled: document.getElementById("alarmEnabled").checked
-  };
-  localStorage.setItem("btc_tracker_prefs_v6", JSON.stringify(prefs));
-}
-
-function loadPrefs() {
-  try {
-    return JSON.parse(localStorage.getItem("btc_tracker_prefs_v6")) ||
-           JSON.parse(localStorage.getItem("btc_tracker_prefs_v5")) || {};
-  } catch { return {}; }
-}
-
-function playBeep() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-    osc.frequency.setValueAtTime(1100, audioCtx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.45);
-  } catch (e) {}
-}
-
-function sendSystemNotification(title, body) {
-  // Android APK native notification bridge; browser notification remains as fallback.
-  if (window.AndroidNotify && typeof window.AndroidNotify.notifySignal === "function") {
-    try { window.AndroidNotify.notifySignal(String(title || "Trading Signal"), String(body || "")); } catch (e) {}
-  } else if ("Notification" in window && Notification.permission === "granted") {
-    try { new Notification(title, { body: body, vibrate: [300, 150, 300] }); } catch (e) {}
-  }
-  if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 600]);
-}
-
-async function enableNotificationsAndTest() {
-  if ("Notification" in window && Notification.permission !== "granted") {
-    try { await Notification.requestPermission(); } catch (e) {}
-  }
-  playBeep();
-  sendSystemNotification("🚨 BTC Tracker Alarm Test", `आपकी लाइन (${hLineValue.toFixed(1)}) का अलार्म चालू है!`);
-}
-
-function triggerAlarm(total, targetLevel) {
-  if (alarmRinging) return;
-  alarmRinging = true;
-  const msg = `Live Combined (${total.toFixed(2)}) ने आपकी लाइन (${targetLevel.toFixed(2)}) को क्रॉस कर लिया है!`;
-  document.getElementById("alarmBannerText").textContent = msg;
-  document.getElementById("alarmBanner").classList.add("active");
-  document.getElementById("statsCard").classList.add("alert-hit");
-  playBeep();
-  sendSystemNotification("🚨 BTC Pair Alarm Hit!", msg);
-  alarmBeepInterval = setInterval(playBeep, 1200);
-}
-
-function stopAlarm() {
-  alarmRinging = false;
-  if (alarmBeepInterval) {
-    clearInterval(alarmBeepInterval);
-    alarmBeepInterval = null;
-  }
-  document.getElementById("alarmBanner").classList.remove("active");
-  document.getElementById("statsCard").classList.remove("alert-hit");
-}
-
-function getISTParts(unixSec) {
-  const date = new Date(unixSec * 1000);
-  const istStr = date.toLocaleString("en-GB", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hour12: false
-  });
-  const [dPart, tPart] = istStr.split(", ");
-  return { dateStr: dPart, hhmm: tPart };
-}
-
-function extractStrike(opt) {
-  if (opt.strike_price !== undefined && opt.strike_price !== null) return Number(opt.strike_price);
-  const parts = opt.symbol.split("-");
-  return parts.length >= 3 ? Number(parts[2]) : 0;
-}
-
-async function fetchAllOptions() {
-  let results = [];
-  let after = null;
-  for (let page = 0; page < 10; page++) {
-    let url = `${API_BASE}/tickers?contract_types=call_options,put_options&underlying_asset_symbols=BTC&page_size=500`;
-    if (after) url += `&after=${encodeURIComponent(after)}`;
-    const res = await fetch(url);
-    const json = await res.json();
-    const batch = json.result || [];
-    results = results.concat(batch);
-    after = json.meta?.after || null;
-    if (!after || batch.length === 0) break;
-  }
-  return results;
-}
-
-async function init() {
-  const status = document.getElementById("status");
-  const prefs = loadPrefs();
-  if (prefs.timeframe) document.getElementById("timeframeSelect").value = prefs.timeframe;
-  if (prefs.targetTime) document.getElementById("targetTime").value = prefs.targetTime;
-  if (prefs.refresh) document.getElementById("refreshSelect").value = prefs.refresh;
-  if (prefs.priceField) document.getElementById("priceField").value = prefs.priceField;
-  if (prefs.alarmCondition) document.getElementById("alarmCondition").value = prefs.alarmCondition;
-  if (prefs.showEma !== undefined) document.getElementById("showEma").checked = prefs.showEma;
-  if (prefs.showHLine !== undefined) document.getElementById("showHLine").checked = prefs.showHLine;
-  if (prefs.alarmEnabled !== undefined) document.getElementById("alarmEnabled").checked = prefs.alarmEnabled;
-  if (prefs.hLineValue !== undefined) {
-    hLineValue = Number(prefs.hLineValue);
-    document.getElementById("hLinePrice").value = hLineValue;
-  }
-
-  try {
-    status.textContent = "LOADING ALL STRIKES...";
-    allOptions = await fetchAllOptions();
-
-    const expirySet = new Set();
-    allOptions.forEach(o => {
-      const parts = o.symbol.split("-");
-      if (parts.length === 4) expirySet.add(parts[3]);
-    });
-
-    const expiries = Array.from(expirySet).sort((a, b) => {
-      const da = a.slice(4,6) + a.slice(2,4) + a.slice(0,2);
-      const db = b.slice(4,6) + b.slice(2,4) + b.slice(0,2);
-      return da.localeCompare(db);
-    });
-
-    const expSel = document.getElementById("expirySelect");
-    expSel.innerHTML = expiries.map(e => `<option value="${e}">${e.slice(0,2)}-${e.slice(2,4)}-20${e.slice(4,6)}</option>`).join("");
-    if (prefs.expiry && expiries.includes(prefs.expiry)) expSel.value = prefs.expiry;
-
-    populateStrikes(prefs.ce, prefs.pe);
-    status.textContent = "LIVE CONNECTED";
-    startLoop();
-    fetchHistory();
-  } catch (err) {
-    status.textContent = "API ERROR (Check Internet)";
-    console.error(err);
-  }
-}
-
-function populateStrikes(savedCe = null, savedPe = null) {
-  const exp = document.getElementById("expirySelect").value;
-  const currentCe = savedCe || document.getElementById("ceSelect").value;
-  const currentPe = savedPe || document.getElementById("peSelect").value;
-
-  currentCalls = allOptions
-    .filter(o => o.symbol.startsWith("C-BTC-") && o.symbol.endsWith("-" + exp))
-    .map(o => ({ symbol: o.symbol, strike: extractStrike(o) }))
-    .sort((a, b) => a.strike - b.strike);
-
-  currentPuts = allOptions
-    .filter(o => o.symbol.startsWith("P-BTC-") && o.symbol.endsWith("-" + exp))
-    .map(o => ({ symbol: o.symbol, strike: extractStrike(o) }))
-    .sort((a, b) => a.strike - b.strike);
-
-  let selectedCe = currentCalls.find(c => c.symbol === currentCe) || currentCalls[0];
-  let selectedPe = currentPuts.find(p => p.symbol === currentPe) || currentPuts[0];
-
-  if (selectedCe) {
-    document.getElementById("ceSelect").value = selectedCe.symbol;
-    document.getElementById("ceBtnText").textContent = `${selectedCe.strike} CE`;
-  }
-  if (selectedPe) {
-    document.getElementById("peSelect").value = selectedPe.symbol;
-    document.getElementById("peBtnText").textContent = `${selectedPe.strike} PE`;
-  }
-  savePrefs();
-}
-
-function openStrikeModal(type) {
-  modalType = type;
-  document.getElementById("modalTitle").textContent = `Select ${type} Strike`;
-  const searchInput = document.getElementById("strikeSearchInput");
-  searchInput.value = "";
-  document.getElementById("strikeModal").classList.add("open");
-  renderStrikeList();
-  setTimeout(() => searchInput.focus(), 50);
-}
-
-function closeStrikeModal() {
-  document.getElementById("strikeModal").classList.remove("open");
-}
-
-function renderStrikeList() {
-  const query = document.getElementById("strikeSearchInput").value.trim().toLowerCase();
-  const list = modalType === "CE" ? currentCalls : currentPuts;
-  const currentSym = document.getElementById(modalType === "CE" ? "ceSelect" : "peSelect").value;
-  const container = document.getElementById("strikeModalList");
-
-  const filtered = list.filter(item => String(item.strike).includes(query));
-  if (filtered.length === 0) {
-    container.innerHTML = `<div style="padding:16px; text-align:center; color:#94a3b8;">इस एक्सपायरी में "${query}" स्ट्राइक उपलब्ध नहीं है।</div>`;
-    return;
-  }
-
-  container.innerHTML = filtered.map(item => {
-    const isSel = item.symbol === currentSym;
-    return `<div class="strike-item ${isSel ? "selected" : ""}" onclick="selectStrike('${item.symbol}', ${item.strike})">
-      <span>${item.strike} ${modalType}</span>
-      <span class="radio-dot"></span>
-    </div>`;
-  }).join("");
-
-  const selEl = container.querySelector(".selected");
-  if (selEl) selEl.scrollIntoView({ block: "center" });
-}
-
-function selectStrike(symbol, strike) {
-  if (modalType === "CE") {
-    document.getElementById("ceSelect").value = symbol;
-    document.getElementById("ceBtnText").textContent = `${strike} CE`;
-  } else {
-    document.getElementById("peSelect").value = symbol;
-    document.getElementById("peBtnText").textContent = `${strike} PE`;
-  }
-  closeStrikeModal();
-  lastKnownTotal = null;
-  yOffset = 0;
-  yZoomFactor = 1;
-  manualRefresh();
-}
-
-function getPrice(ticker, field) {
-  if (!ticker) return 0;
-  if (field === "mark_price") return Number(ticker.mark_price || 0);
-  if (field === "mid") {
-    const bid = Number(ticker.quotes?.best_bid || 0);
-    const ask = Number(ticker.quotes?.best_ask || 0);
-    return (bid && ask) ? (bid + ask) / 2 : Number(ticker.close || 0);
-  }
-  return Number(ticker.close || 0);
-}
-
-function checkLineAlarm(total) {
-  const alarmOn = document.getElementById("alarmEnabled").checked;
-  const showLine = document.getElementById("showHLine").checked;
-  const cond = document.getElementById("alarmCondition").value;
-  if (!alarmOn || !showLine || total <= 0) return;
-
-  let hit = false;
-  if (cond === "above" && total >= hLineValue) hit = true;
-  else if (cond === "below" && total <= hLineValue) hit = true;
-  else if (cond === "both") {
-    if (lastKnownTotal !== null) {
-      if ((lastKnownTotal < hLineValue && total >= hLineValue) ||
-          (lastKnownTotal > hLineValue && total <= hLineValue) ||
-          Math.abs(total - hLineValue) < 0.05) {
-        hit = true;
+    function unlockApp() {
+      const val = document.getElementById('passInput').value;
+      if (val === savedPass || val === '1234') {
+        sessionStorage.setItem('btc_unlocked', '1');
+        document.getElementById('lockScreen').style.display = 'none';
+      } else {
+        alert('Galat Password! Default: 1234');
       }
     }
-  }
-  lastKnownTotal = total;
-  if (hit) triggerAlarm(total, hLineValue);
-}
 
-// 9 & 21 EMA + Crossover Calculation
-function computeEMAs(data) {
-  if (!data.length) return;
-  const k9 = 2 / (9 + 1);
-  const k21 = 2 / (21 + 1);
-  let ema9 = data[0].total;
-  let ema21 = data[0].total;
+    function calcPnL() {
+      const entry = parseFloat(document.getElementById('calcEntry').value) || 0;
+      const lots = parseFloat(document.getElementById('calcLots').value) || 0;
+      const side = document.getElementById('calcSide').value;
+      const customExit = parseFloat(document.getElementById('calcExit').value);
+      const rate = parseFloat(document.getElementById('usdRate').value) || 85;
+      const exitPrice = (!isNaN(customExit) && customExit > 0) ? customExit : currentLiveCombined;
 
-  for (let i = 0; i < data.length; i++) {
-    if (i > 0) {
-      ema9 = data[i].total * k9 + ema9 * (1 - k9);
-      ema21 = data[i].total * k21 + ema21 * (1 - k21);
+      if (!entry || !exitPrice) return;
+      const diff = side === 'BUY' ? (exitPrice - entry) : (entry - exitPrice);
+      const btcSize = lots * 0.001;
+      const usdPnL = diff * btcSize;
+      const inrPnL = usdPnL * rate;
+
+      document.getElementById('calcPts').value = (diff >= 0 ? '+' : '') + diff.toFixed(1);
+      const el = document.getElementById('pnlDisplay');
+      el.className = 'pnl-val ' + (inrPnL >= 0 ? 'profit' : 'loss');
+      el.innerText = `${inrPnL >= 0 ? '+' : ''}₹${inrPnL.toFixed(2)} ($${usdPnL.toFixed(2)})`;
     }
-    data[i].ema9 = ema9;
-    data[i].ema21 = ema21;
-    data[i].signal = null;
 
-    if (i > 0) {
-      const prev9 = data[i - 1].ema9;
-      const prev21 = data[i - 1].ema21;
-      if (prev9 <= prev21 && ema9 > ema21) {
-        data[i].signal = "BUY";
-        data[i].signalText = Number(data[i].peClose) > Number(data[i].ceClose) ? "BUY PUT" : "BUY CALL";
-      } else if (prev9 >= prev21 && ema9 < ema21) {
-        data[i].signal = "SELL";
-        data[i].signalText = Number(data[i].ceClose) < Number(data[i].peClose) ? "BUY CALL" : "BUY PUT";
-      }
+    let chart, candleSeries, ema9Series, ema21Series, alarmLine = null;
+    let alarmTarget = null, alarmTriggered = false, refreshTimer = null;
+
+    function initChart() {
+      const container = document.getElementById('chart-container');
+      chart = LightweightCharts.createChart(container, {
+        layout: { background: { color: '#0b0e14' }, textColor: '#94a3b8' },
+        grid: { vertLines: { color: '#1a202c' }, horzLines: { color: '#1a202c' } },
+        rightPriceScale: { borderColor: '#2a2e39' },
+        timeScale: {
+          borderColor: '#2a2e39', timeVisible: true,
+          tickMarkFormatter: (t) => {
+            const d = new Date((t + 19800) * 1000);
+            return d.getUTCHours().toString().padStart(2,'0') + ':' + d.getUTCMinutes().toString().padStart(2,'0');
+          }
+        }
+      });
+      candleSeries = chart.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderUpColor: '#22c55e', borderDownColor: '#ef4444', wickUpColor: '#22c55e', wickDownColor: '#ef4444' });
+      ema9Series = chart.addLineSeries({ color: '#38bdf8', lineWidth: 2 });
+      ema21Series = chart.addLineSeries({ color: '#f59e0b', lineWidth: 2 });
     }
-  }
-}
 
-async function fetchLive() {
-  const ceSym = document.getElementById("ceSelect").value;
-  const peSym = document.getElementById("peSelect").value;
-  const field = document.getElementById("priceField").value;
-  if (!ceSym || !peSym) return;
-
-  try {
-    const [ceRes, peRes] = await Promise.all([
-      fetch(`${API_BASE}/tickers/${ceSym}`).then(r => r.json()),
-      fetch(`${API_BASE}/tickers/${peSym}`).then(r => r.json())
-    ]);
-
-    const cePrice = getPrice(ceRes.result, field);
-    const pePrice = getPrice(peRes.result, field);
-    const total = cePrice + pePrice;
-
-    document.getElementById("ceLabel").textContent = ceSym;
-    document.getElementById("peLabel").textContent = peSym;
-    document.getElementById("cePrice").textContent = cePrice.toFixed(2);
-    document.getElementById("pePrice").textContent = pePrice.toFixed(2);
-    document.getElementById("totalPrice").textContent = total.toFixed(2);
-
-    checkLineAlarm(total);
-    document.getElementById("status").textContent = "UPDATED: " + new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
-  } catch (e) {
-    document.getElementById("status").textContent = "LIVE FETCH RETRYING...";
-  }
-}
-
-async function fetchHistory() {
-  const ceSym = document.getElementById("ceSelect").value;
-  const peSym = document.getElementById("peSelect").value;
-  const tf = document.getElementById("timeframeSelect").value;
-  if (!ceSym || !peSym) return;
-
-  const tfNames = { "1m": "1-Minute", "3m": "3-Minute", "5m": "5-Minute" };
-  document.getElementById("chartTitle").textContent = `Combined Premium · ${tfNames[tf] || tf} Chart`;
-
-  const end = Math.floor(Date.now() / 1000);
-  const start = end - (24 * 3600);
-
-  try {
-    const [ceHist, peHist] = await Promise.all([
-      fetch(`${API_BASE}/history/candles?resolution=${tf}&symbol=${ceSym}&start=${start}&end=${end}`).then(r => r.json()),
-      fetch(`${API_BASE}/history/candles?resolution=${tf}&symbol=${peSym}&start=${start}&end=${end}`).then(r => r.json())
-    ]);
-
-    const ceMap = new Map();
-    (ceHist.result || []).forEach(c => ceMap.set(c.time, c));
-
-    const combined = [];
-    (peHist.result || []).forEach(p => {
-      const c = ceMap.get(p.time);
-      if (c) {
-        const ist = getISTParts(p.time);
-        combined.push({
-          time: p.time,
-          dateStr: ist.dateStr,
-          hhmm: ist.hhmm,
-          ceClose: Number(c.close),
-          peClose: Number(p.close),
-          total: Number(c.close) + Number(p.close)
+    async function fetchProducts() {
+      const baseUrl = document.getElementById('apiRegion').value;
+      try {
+        const res = await fetch(`${baseUrl}/v2/products`);
+        const json = await res.json();
+        const contracts = (json.result || []).filter(p => p.underlying_asset?.symbol === 'BTC' && (p.contract_type === 'call_options' || p.contract_type === 'put_options') && p.state === 'live');
+        const expiries = new Map();
+        contracts.forEach(c => {
+          const exp = c.symbol.split('-').pop();
+          if (!expiries.has(exp) && c.settlement_time) expiries.set(exp, new Date(c.settlement_time).getTime());
         });
+        const expSelect = document.getElementById('expirySelect');
+        expSelect.innerHTML = '';
+        [...expiries.entries()].sort((a,b) => a[1]-b[1]).forEach(([code]) => {
+          const opt = document.createElement('option');
+          opt.value = code; opt.innerText = code;
+          expSelect.appendChild(opt);
+        });
+        const tRes = await fetch(`${baseUrl}/v2/tickers/BTCUSD`).then(r => r.json());
+        const spot = parseFloat(tRes.result?.spot_price || 95000);
+        document.getElementById('spotDisplay').innerText = `BTC Spot: $${spot.toFixed(0)}`;
+        document.getElementById('strikeInput').value = Math.round(spot / 200) * 200;
+        loadChartData();
+      } catch (e) {
+        document.getElementById('statusMsg').innerText = 'Network error. Tap Load.';
       }
-    });
-
-    combined.sort((a, b) => a.time - b.time);
-    computeEMAs(combined);
-    const newestSignal = [...combined].reverse().find(d => d.signal);
-    const newestSignalKey = newestSignal ? `${newestSignal.time}-${newestSignal.signal}-${newestSignal.signalText}` : "none";
-    if (!signalBaselineSet) {
-      lastNotifiedSignalKey = newestSignalKey;
-      signalBaselineSet = true; // Don't alert for old historical signals on first load.
-    } else if (newestSignal && newestSignalKey !== lastNotifiedSignalKey) {
-      lastNotifiedSignalKey = newestSignalKey;
-      const arrow = newestSignal.signal === "BUY" ? "▲" : "▼";
-      const signalTitle = `${arrow} ${newestSignal.signalText || "BUY SIGNAL"}`;
-      const signalBody = `CE ${newestSignal.ceClose.toFixed(2)} | PE ${newestSignal.peClose.toFixed(2)} | Combined ${newestSignal.total.toFixed(2)} (${newestSignal.hhmm} IST)`;
-      sendSystemNotification(signalTitle, signalBody);
-      playBeep();
     }
 
-    const oldSpan = viewEnd - viewStart;
-    historyData = combined;
-
-    // Follow live data only until the user manually pans the chart.
-    if (!userHasPanned || oldSpan <= 0) {
-      const spanToKeep = oldSpan > 0 ? oldSpan : Math.min(80, Math.max(10, historyData.length - 1));
-      viewEnd = historyData.length - 1;
-      viewStart = viewEnd - spanToKeep;
+    function calculateEMA(data, period) {
+      const k = 2 / (period + 1);
+      let ema = data[0].close;
+      return data.map((d, i) => { if (i > 0) ema = d.close * k + ema * (1 - k); return { time: d.time, value: ema }; });
     }
 
-    hoverIndex = historyData.length - 1;
-    updateHoverBar(hoverIndex);
-    updateTargetTimeBox();
-    renderChart();
-    renderTable();
-  } catch (e) {
-    console.error("History fetch error:", e);
-  }
-}
+    async function loadChartData() {
+      const baseUrl = document.getElementById('apiRegion').value;
+      const exp = document.getElementById('expirySelect').value;
+      const strike = document.getElementById('strikeInput').value;
+      const tf = document.getElementById('tfSelect').value;
+      if (!exp || !strike) return;
 
-function zoomChart(factor) {
-  if (historyData.length < 5) return;
-  const span = viewEnd - viewStart;
-  const newSpan = Math.max(10, Math.min(historyData.length - 1, Math.round(span * factor)));
-  const center = Math.round((viewStart + viewEnd) / 2);
-  viewStart = Math.max(0, center - Math.floor(newSpan / 2));
-  viewEnd = Math.min(historyData.length - 1, viewStart + newSpan);
-  if (viewEnd - viewStart < newSpan) viewStart = Math.max(0, viewEnd - newSpan);
+      const ceSym = `C-BTC-${strike}-${exp}`, peSym = `P-BTC-${strike}-${exp}`;
+      const tfSec = { '1m': 60, '3m': 180, '5m': 300, '15m': 900 }[tf] || 300;
+      const end = Math.floor(Date.now() / 1000), start = end - (tfSec * 200);
 
-  // Also scale vertically slightly for balanced zoom
-  yZoomFactor = Math.max(0.3, Math.min(5, yZoomFactor / factor));
-  renderChart();
-}
+      try {
+        const [ceRes, peRes, ceTick, peTick] = await Promise.all([
+          fetch(`${baseUrl}/v2/history/candles?resolution=${tf}&symbol=${ceSym}&start=${start}&end=${end}`).then(r => r.json()),
+          fetch(`${baseUrl}/v2/history/candles?resolution=${tf}&symbol=${peSym}&start=${start}&end=${end}`).then(r => r.json()),
+          fetch(`${baseUrl}/v2/tickers/${ceSym}`).then(r => r.json()),
+          fetch(`${baseUrl}/v2/tickers/${peSym}`).then(r => r.json())
+        ]);
+        const ceMap = new Map((ceRes.result || []).map(c => [c.time, c]));
+        const combined = [];
+        (peRes.result || []).sort((a,b) => a.time - b.time).forEach(pe => {
+          const ce = ceMap.get(pe.time);
+          if (ce) combined.push({ time: pe.time, open: +(ce.open+pe.open).toFixed(2), high: +(ce.high+pe.high).toFixed(2), low: +(ce.low+pe.low).toFixed(2), close: +(ce.close+pe.close).toFixed(2) });
+        });
+        if (!combined.length) return;
 
-function resetZoom() {
-  if (!historyData.length) return;
-  userHasPanned = false;
-  viewEnd = historyData.length - 1;
-  viewStart = Math.max(0, viewEnd - 80);
-  yOffset = 0;
-  yZoomFactor = 1;
-  renderChart();
-}
+        const liveCe = parseFloat(ceTick.result?.mark_price || combined[combined.length-1].close/2);
+        const livePe = parseFloat(peTick.result?.mark_price || combined[combined.length-1].close/2);
+        currentLiveCombined = +(liveCe + livePe).toFixed(2);
+        combined[combined.length-1].close = currentLiveCombined;
 
-function centerHLine() {
-  if (historyData.length > 0) {
-    hLineValue = Number(historyData[historyData.length - 1].total.toFixed(1));
-  } else {
-    const liveVal = parseFloat(document.getElementById("totalPrice").textContent);
-    if (!isNaN(liveVal)) hLineValue = Number(liveVal.toFixed(1));
-  }
-  document.getElementById("hLinePrice").value = hLineValue;
-  document.getElementById("showHLine").checked = true;
-  yOffset = 0;
-  savePrefs();
-  renderChart();
-}
+        document.getElementById('cePrice').innerText = `$${liveCe.toFixed(1)}`;
+        document.getElementById('pePrice').innerText = `$${livePe.toFixed(1)}`;
+        document.getElementById('combPrice').innerText = `$${currentLiveCombined.toFixed(1)}`;
+        calcPnL();
 
-function updateHoverBar(idx) {
-  if (idx < 0 || idx >= historyData.length) {
-    document.getElementById("hoverTime").textContent = "—";
-    document.getElementById("hoverCe").textContent = "—";
-    document.getElementById("hoverPe").textContent = "—";
-    document.getElementById("hoverTotal").textContent = "—";
-    document.getElementById("hoverEma9").textContent = "—";
-    document.getElementById("hoverEma21").textContent = "—";
-    return;
-  }
-  const d = historyData[idx];
-  document.getElementById("hoverTime").textContent = `${d.hhmm}`;
-  document.getElementById("hoverCe").textContent = d.ceClose.toFixed(1);
-  document.getElementById("hoverPe").textContent = d.peClose.toFixed(1);
-  document.getElementById("hoverTotal").textContent = d.total.toFixed(1);
-  document.getElementById("hoverEma9").textContent = d.ema9 ? d.ema9.toFixed(1) : "—";
-  document.getElementById("hoverEma21").textContent = d.ema21 ? d.ema21.toFixed(1) : "—";
-}
+        candleSeries.setData(combined);
+        const ema9 = calculateEMA(combined, 9), ema21 = calculateEMA(combined, 21);
+        ema9Series.setData(ema9); ema21Series.setData(ema21);
 
-function updateTargetTimeBox() {
-  const target = document.getElementById("targetTime").value || "09:00";
-  document.getElementById("targetLabel").textContent = `${target} IST का जोड़`;
+        const l9 = ema9[ema9.length-1].value, l21 = ema21[ema21.length-1].value;
+        document.getElementById('emaStatus').innerText = `EMA 9: ${l9.toFixed(1)} | EMA 21: ${l21.toFixed(1)}`;
+        const sigEl = document.getElementById('tradeSignal');
+        if (l9 > l21) {
+          sigEl.className = 'sig-buy-high';
+          sigEl.innerText = `BUY ${liveCe >= livePe ? 'CE' : 'PE'} (${strike})`;
+        } else {
+          sigEl.className = 'sig-buy-low';
+          sigEl.innerText = `BUY ${liveCe < livePe ? 'CE' : 'PE'} (${strike})`;
+        }
 
-  if (!historyData.length) {
-    document.getElementById("targetPrice").textContent = "—";
-    document.getElementById("targetSub").textContent = "No data";
-    return;
-  }
-
-  const exactMatches = historyData.filter(d => d.hhmm === target);
-  if (exactMatches.length > 0) {
-    const match = exactMatches[exactMatches.length - 1];
-    document.getElementById("targetPrice").textContent = match.total.toFixed(2);
-    document.getElementById("targetSub").textContent = `CE ${match.ceClose.toFixed(1)} + PE ${match.peClose.toFixed(1)} (${match.dateStr})`;
-    return;
-  }
-
-  const [th, tm] = target.split(":").map(Number);
-  const targetMins = th * 60 + tm;
-  let best = null;
-  let minDiff = 9999;
-
-  for (let i = historyData.length - 1; i >= 0; i--) {
-    const d = historyData[i];
-    const [ch, cm] = d.hhmm.split(":").map(Number);
-    const diff = Math.abs((ch * 60 + cm) - targetMins);
-    if (diff < minDiff) {
-      minDiff = diff;
-      best = d;
+        if (alarmTarget !== null && !alarmTriggered && Math.abs(currentLiveCombined - alarmTarget) <= 1.5) {
+          alarmTriggered = true;
+          alert(`ALERT! BTC Combined hit $${currentLiveCombined}`);
+        }
+        document.getElementById('statusMsg').innerText = `${strike} ${exp} (${tf}) • Live`;
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(loadChartData, 8000);
+      } catch (e) {}
     }
-  }
 
-  if (best && minDiff <= 5) {
-    document.getElementById("targetPrice").textContent = best.total.toFixed(2);
-    document.getElementById("targetSub").textContent = `~${best.hhmm} (${best.dateStr})`;
-  } else {
-    document.getElementById("targetPrice").textContent = "—";
-    document.getElementById("targetSub").textContent = "इस समय की कैंडल नहीं मिली";
-  }
-}
-
-function priceToY(price, min, max, padTop, h) {
-  return padTop + h - ((price - min) / (max - min || 1)) * h;
-}
-
-function yToPrice(y, min, max, padTop, h) {
-  const ratio = 1 - ((y - padTop) / (h || 1));
-  return min + ratio * (max - min);
-}
-
-function renderChart() {
-  const canvas = document.getElementById("chart");
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  if (historyData.length < 2) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "14px sans-serif";
-    ctx.fillText("Not enough historical candles yet for this pair.", 20, 40);
-    return;
-  }
-
-  const lastDataIndex = historyData.length - 1;
-  const sIdx = Math.max(0, Math.min(Math.ceil(viewStart), lastDataIndex - 1));
-  const eIdx = Math.max(sIdx + 1, Math.min(Math.floor(viewEnd), lastDataIndex));
-  const visibleData = historyData.slice(sIdx, eIdx + 1);
-  const viewSpan = Math.max(1, viewEnd - viewStart);
-
-  const padLeft = 48;
-  const padRight = 62;
-  const padTop = 26;
-  const padBottom = 38;
-  const w = canvas.width - padLeft - padRight;
-  const h = canvas.height - padTop - padBottom;
-
-  const showEma = document.getElementById("showEma").checked;
-  const showLine = document.getElementById("showHLine").checked;
-
-  let vals = visibleData.map(d => d.total);
-  if (showEma) {
-    vals = vals.concat(visibleData.map(d => d.ema9), visibleData.map(d => d.ema21));
-  }
-  let rawMin = Math.min(...vals);
-  let rawMax = Math.max(...vals);
-  if (showLine && !isNaN(hLineValue) && yOffset === 0 && yZoomFactor === 1) {
-    rawMin = Math.min(rawMin, hLineValue);
-    rawMax = Math.max(rawMax, hLineValue);
-  }
-
-  const baseMid = (rawMin + rawMax) / 2;
-  const baseHalfRange = Math.max(1, (rawMax - rawMin) / 2) * 1.15;
-  const scaledHalfRange = baseHalfRange / yZoomFactor;
-
-  const min = (baseMid + yOffset) - scaledHalfRange;
-  const max = (baseMid + yOffset) + scaledHalfRange;
-  chartBounds = { padLeft, padRight, padTop, padBottom, min, max, w, h, sIdx, eIdx };
-
-  // Grid & Left Y-Axis
-  ctx.strokeStyle = "#1e293b";
-  ctx.lineWidth = 1;
-  for (let g = 0; g <= 4; g++) {
-    const gy = padTop + (g / 4) * h;
-    ctx.beginPath();
-    ctx.moveTo(padLeft, gy);
-    ctx.lineTo(padLeft + w, gy);
-    ctx.stroke();
-
-    const gVal = max - (g / 4) * (max - min);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "12px sans-serif";
-    ctx.fillText(gVal.toFixed(1), 4, gy + 4);
-  }
-
-  // X-Axis Time Labels
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "11px sans-serif";
-  const step = Math.max(1, Math.floor(visibleData.length / 6));
-  for (let i = 0; i < visibleData.length; i += step) {
-    const x = padLeft + ((sIdx + i - viewStart) / viewSpan) * w;
-    ctx.fillText(visibleData[i].hhmm, x - 14, padTop + h + 20);
-  }
-
-  // Clip plot area so vertical panning doesn't overflow headers/axes
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(padLeft, padTop, w, h);
-  ctx.clip();
-
-  // Main Combined Premium Line
-  ctx.strokeStyle = "#4ade80";
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  visibleData.forEach((d, i) => {
-    const x = padLeft + ((sIdx + i - viewStart) / viewSpan) * w;
-    const y = priceToY(d.total, min, max, padTop, h);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-
-  // 9 EMA & 21 EMA Lines + BUY/SELL Markers
-  if (showEma) {
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    visibleData.forEach((d, i) => {
-      const x = padLeft + ((sIdx + i - viewStart) / viewSpan) * w;
-      const y = priceToY(d.ema9, min, max, padTop, h);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    ctx.strokeStyle = "#facc15";
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    visibleData.forEach((d, i) => {
-      const x = padLeft + ((sIdx + i - viewStart) / viewSpan) * w;
-      const y = priceToY(d.ema21, min, max, padTop, h);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    ctx.font = "bold 11px sans-serif";
-    visibleData.forEach((d, i) => {
-      if (!d.signal) return;
-      const x = padLeft + ((sIdx + i - viewStart) / viewSpan) * w;
-      const y = priceToY(d.ema9, min, max, padTop, h);
-      if (d.signal === "BUY") {
-        ctx.fillStyle = "#4ade80";
-        ctx.fillText("▲ " + (d.signalText || "BUY CALL"), x - 30, y + 18);
-      } else if (d.signal === "SELL") {
-        ctx.fillStyle = "#f87171";
-        ctx.fillText("▼ " + (d.signalText || "BUY CALL"), x - 34, y - 10);
+    function toggleAlarm() {
+      const btn = document.getElementById('alarmBtn');
+      const val = parseFloat(document.getElementById('alarmPrice').value);
+      if (alarmTarget !== null) {
+        if (alarmLine) candleSeries.removePriceLine(alarmLine);
+        alarmLine = null; alarmTarget = null; alarmTriggered = false;
+        btn.innerText = 'Set Alert'; btn.classList.remove('active');
+        return;
       }
-    });
-  }
-
-  // Draggable Orange Horizontal Alarm Line inside plot
-  if (showLine && !isNaN(hLineValue)) {
-    const ly = priceToY(hLineValue, min, max, padTop, h);
-    ctx.save();
-    ctx.strokeStyle = "#f97316";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    ctx.moveTo(padLeft, ly);
-    ctx.lineTo(padLeft + w, ly);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Hover Crosshair
-  if (hoverIndex >= sIdx && hoverIndex <= eIdx) {
-    const hx = padLeft + ((hoverIndex - viewStart) / viewSpan) * w;
-    const hy = priceToY(visibleData[localIdx].total, min, max, padTop, h);
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.5)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(hx, padTop);
-    ctx.lineTo(hx, padTop + h);
-    ctx.stroke();
-
-    ctx.fillStyle = "#38bdf8";
-    ctx.beginPath();
-    ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.restore(); // End clip
-
-  // Axes Border
-  ctx.strokeStyle = "#475569";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(padLeft, padTop);
-  ctx.lineTo(padLeft, padTop + h);
-  ctx.lineTo(padLeft + w, padTop + h);
-  ctx.stroke();
-
-  // Right-side Orange Alarm Badge
-  if (showLine && !isNaN(hLineValue)) {
-    const ly = priceToY(hLineValue, min, max, padTop, h);
-    if (ly >= padTop - 10 && ly <= padTop + h + 10) {
-      ctx.fillStyle = "#f97316";
-      ctx.fillRect(padLeft + w + 2, ly - 10, 56, 20);
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 11px sans-serif";
-      ctx.fillText(hLineValue.toFixed(1), padLeft + w + 6, ly + 4);
+      if (!val) return;
+      alarmTarget = val; alarmTriggered = false;
+      alarmLine = candleSeries.createPriceLine({ price: val, color: '#f59e0b', lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: 'ALARM' });
+      btn.innerText = 'Clear'; btn.classList.add('active');
     }
-  }
-}
 
-function renderTable() {
-  const tbody = document.getElementById("historyTable");
-  const rows = historyData.slice().reverse();
-  tbody.innerHTML = rows.map(d => `
-    <tr>
-      <td>${d.hhmm} <span style="color:#64748b;font-size:0.74rem;">(${d.dateStr.slice(0,5)})</span></td>
-      <td>${d.ceClose.toFixed(2)}</td>
-      <td>${d.peClose.toFixed(2)}</td>
-      <td style="color:#4ade80;font-weight:600;">${d.total.toFixed(2)}</td>
-      <td style="color:#38bdf8;">${d.ema9 ? d.ema9.toFixed(2) : "—"}</td>
-      <td style="color:#facc15;">${d.ema21 ? d.ema21.toFixed(2) : "—"}</td>
-    </tr>
-  `).join("");
-}
-
-// Canvas Pointer & 2D Pan/Zoom Interactions
-const canvasEl = document.getElementById("chart");
-
-function getCanvasCoords(clientX, clientY) {
-  const rect = canvasEl.getBoundingClientRect();
-  const scaleX = canvasEl.width / rect.width;
-  const scaleY = canvasEl.height / rect.height;
-  return {
-    x: (clientX - rect.left) * scaleX,
-    y: (clientY - rect.top) * scaleY
-  };
-}
-
-function handleHoverAt(x) {
-  if (!historyData.length) return;
-  const { padLeft, w, sIdx, eIdx } = chartBounds;
-  const ratio = Math.max(0, Math.min(1, (x - padLeft) / (w || 1)));
-  const span = viewEnd - viewStart;
-  hoverIndex = Math.max(0, Math.min(historyData.length - 1, Math.round(viewStart + ratio * span)));
-  updateHoverBar(hoverIndex);
-  renderChart();
-}
-
-canvasEl.addEventListener("mousedown", e => {
-  const { x, y } = getCanvasCoords(e.clientX, e.clientY);
-  const { min, max, padTop, h } = chartBounds;
-  const lineY = priceToY(hLineValue, min, max, padTop, h);
-  if (document.getElementById("showHLine").checked && Math.abs(y - lineY) <= 14) {
-    isDraggingHLine = true;
-  } else {
-    isPanning = true;
-    panStartX = x;
-    panStartY = y;
-    panStartViewStart = viewStart;
-    panStartViewEnd = viewEnd;
-    panStartYOffset = yOffset;
-  }
-});
-
-window.addEventListener("mousemove", e => {
-  if (isDraggingHLine) {
-    const { y } = getCanvasCoords(e.clientX, e.clientY);
-    const { min, max, padTop, h } = chartBounds;
-    hLineValue = Number(yToPrice(y, min, max, padTop, h).toFixed(1));
-    document.getElementById("hLinePrice").value = hLineValue;
-    renderChart();
-  } else if (isPanning && historyData.length > 2) {
-    const { x, y } = getCanvasCoords(e.clientX, e.clientY);
-    const dx = x - panStartX;
-    const dy = y - panStartY;
-
-    // Horizontal pan
-    const span = panStartViewEnd - panStartViewStart;
-    const shift = Math.round((dx / (chartBounds.w || 1)) * span);
-    const ns = panStartViewStart - shift;
-    const ne = panStartViewEnd - shift;
-    viewStart = ns;
-    viewEnd = ne;
-    userHasPanned = true;
-
-    // Vertical pan (drag chart up/down)
-    const priceRange = chartBounds.max - chartBounds.min;
-    const priceShift = (dy / (chartBounds.h || 1)) * priceRange;
-    yOffset = panStartYOffset + priceShift;
-
-    renderChart();
-  }
-});
-
-window.addEventListener("mouseup", () => {
-  if (isDraggingHLine) {
-    isDraggingHLine = false;
-    savePrefs();
-  }
-  isPanning = false;
-});
-
-canvasEl.addEventListener("mousemove", e => {
-  if (!isDraggingHLine && !isPanning) {
-    const { x } = getCanvasCoords(e.clientX, e.clientY);
-    handleHoverAt(x);
-  }
-});
-
-canvasEl.addEventListener("wheel", e => {
-  e.preventDefault();
-  zoomChart(e.deltaY > 0 ? 1.15 : 0.85);
-}, { passive: false });
-
-// Touch Support (1-finger 2D pan or drag line + 2-finger pinch zoom)
-canvasEl.addEventListener("touchstart", e => {
-  if (e.touches.length === 2) {
-    isDraggingHLine = false;
-    isPanning = false;
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    pinchStartDist = Math.hypot(dx, dy);
-    pinchStartSpan = viewEnd - viewStart;
-    pinchStartYZoom = yZoomFactor;
-  } else if (e.touches.length === 1) {
-    const { x, y } = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
-    const { min, max, padTop, h } = chartBounds;
-    const lineY = priceToY(hLineValue, min, max, padTop, h);
-    if (document.getElementById("showHLine").checked && Math.abs(y - lineY) <= 22) {
-      isDraggingHLine = true;
-    } else {
-      isPanning = true;
-      panStartX = x;
-      panStartY = y;
-      panStartViewStart = viewStart;
-      panStartViewEnd = viewEnd;
-      panStartYOffset = yOffset;
-      handleHoverAt(x);
-    }
-  }
-}, { passive: false });
-
-canvasEl.addEventListener("touchmove", e => {
-  e.preventDefault();
-  if (e.touches.length === 2 && pinchStartDist > 0 && historyData.length > 5) {
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    const dist = Math.hypot(dx, dy);
-    const scale = pinchStartDist / (dist || 1);
-
-    const newSpan = Math.max(10, Math.min(historyData.length - 1, Math.round(pinchStartSpan * scale)));
-    const center = Math.round((viewStart + viewEnd) / 2);
-    viewStart = center - newSpan / 2;
-    viewEnd = viewStart + newSpan;
-
-    yZoomFactor = Math.max(0.3, Math.min(5, pinchStartYZoom / scale));
-    renderChart();
-  } else if (e.touches.length === 1) {
-    const { x, y } = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
-    if (isDraggingHLine) {
-      const { min, max, padTop, h } = chartBounds;
-      hLineValue = Number(yToPrice(y, min, max, padTop, h).toFixed(1));
-      document.getElementById("hLinePrice").value = hLineValue;
-      renderChart();
-    } else if (isPanning && historyData.length > 2) {
-      const dx = x - panStartX;
-      const dy = y - panStartY;
-
-      // Horizontal pan
-      const span = panStartViewEnd - panStartViewStart;
-      const shift = Math.round((dx / (chartBounds.w || 1)) * span);
-      const ns = panStartViewStart - shift;
-      const ne = panStartViewEnd - shift;
-      viewStart = ns;
-      viewEnd = ne;
-      userHasPanned = true;
-
-      // Vertical pan (drag up/down)
-      const priceRange = chartBounds.max - chartBounds.min;
-      const priceShift = (dy / (chartBounds.h || 1)) * priceRange;
-      yOffset = panStartYOffset + priceShift;
-
-      handleHoverAt(x);
-    }
-  }
-}, { passive: false });
-
-canvasEl.addEventListener("touchend", () => {
-  if (isDraggingHLine) {
-    isDraggingHLine = false;
-    savePrefs();
-  }
-  isPanning = false;
-  pinchStartDist = 0;
-});
-
-// Event Listeners
-document.getElementById("expirySelect").addEventListener("change", () => { populateStrikes(); manualRefresh(); });
-document.getElementById("timeframeSelect").addEventListener("change", () => { savePrefs(); fetchHistory(); });
-document.getElementById("targetTime").addEventListener("change", () => { savePrefs(); updateTargetTimeBox(); });
-document.getElementById("refreshSelect").addEventListener("change", () => { savePrefs(); startLoop(); });
-document.getElementById("priceField").addEventListener("change", () => { savePrefs(); fetchLive(); });
-document.getElementById("alarmCondition").addEventListener("change", savePrefs);
-document.getElementById("showEma").addEventListener("change", () => { savePrefs(); renderChart(); });
-document.getElementById("showHLine").addEventListener("change", () => { savePrefs(); renderChart(); });
-document.getElementById("alarmEnabled").addEventListener("change", savePrefs);
-document.getElementById("hLinePrice").addEventListener("input", e => {
-  const val = parseFloat(e.target.value);
-  if (!isNaN(val)) {
-    hLineValue = val;
-    savePrefs();
-    renderChart();
-  }
-});
-
-function startLoop() {
-  if (timer) clearInterval(timer);
-  const ms = Number(document.getElementById("refreshSelect").value);
-  fetchLive();
-  timer = setInterval(() => {
-    fetchLive();
-    fetchHistory();
-  }, ms);
-}
-
-function manualRefresh() {
-  savePrefs();
-  fetchLive();
-  fetchHistory();
-}
-
-// App initialization starts only after successful password entry.
-</script>
+    initChart();
+    fetchProducts();
+  </script>
 </body>
 </html>
