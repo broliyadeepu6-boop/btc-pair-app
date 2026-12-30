@@ -18,42 +18,17 @@ button{background:#2962ff;border-color:#2962ff;font-weight:700;cursor:pointer}.b
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}
 .grid2>div,.grid3>div{min-width:0}.grid2 input,.grid3 input,.grid3 select{width:100%}label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 .pnl{display:flex;justify-content:space-between;align-items:center;padding:10px;background:#0f131a;border-radius:7px;font-weight:700;margin-top:6px}.profit{color:#22c55e}.loss{color:#ef4444}
-.modal{position:fixed;inset:0;background:rgba(11,14,20,0.96);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
-.lockbox{background:#131722;border:1px solid #2a2e39;border-radius:14px;padding:22px;width:100%;max-width:340px;text-align:center}
-.lockbox input,.lockbox button{width:100%;margin-top:10px}.hidden{display:none!important}
+.hidden{display:none!important}
 @media(max-width:380px){#chart-container{height:330px}.grid3{grid-template-columns:1fr 1fr}.card strong{font-size:13px}}
 </style></head>
 <body>
-<!-- Lock Screen -->
-<div id="lockScreen" class="modal">
-  <div class="lockbox">
-    <h2 style="color:#f59e0b;margin-top:0">Deepu Intraday Edge</h2>
-    <p class="muted">App Unlock Karein</p>
-    <input id="passInput" type="password" placeholder="Password daalein">
-    <button onclick="unlockApp()">Unlock App</button>
-  </div>
-</div>
-
-<!-- Change Password Modal -->
-<div id="passModal" class="modal hidden">
-  <div class="lockbox">
-    <h3 style="color:#f59e0b;margin-top:0">Password Badlein</h3>
-    <input id="oldPass" type="password" placeholder="Purana Password">
-    <input id="newPass" type="password" placeholder="Naya Password (min 4 ank)">
-    <button onclick="saveNewPassword()">Save Password</button>
-    <button class="btn-sm" style="margin-top:8px;width:100%" onclick="closePassModal()">Cancel</button>
-  </div>
-</div>
 
 <header>
   <div>
     <h1>Deepu Intraday Edge</h1>
     <div class="muted" id="spot">BTC Spot: Loading...</div>
   </div>
-  <div style="display:flex;gap:6px;align-items:center">
-    <button class="btn-sm" onclick="openPassModal()" title="Password Badlein">🔑 Pass</button>
-    <select id="tf" onchange="loadChartData()"><option>1m</option><option selected>5m</option><option>15m</option></select>
-  </div>
+  <select id="tf" onchange="loadChartData()"><option>1m</option><option selected>5m</option><option>15m</option></select>
 </header>
 
 <div class="controls">
@@ -121,28 +96,6 @@ button{background:#2962ff;border-color:#2962ff;font-weight:700;cursor:pointer}.b
 const $=id=>document.getElementById(id);
 let products=[],chart,pairLineSeries,refreshTimer=null,liveCombined=0,alarmTarget=null,alarmTriggered=false,chartReady=false;
 let audioCtx=null,beepInterval=null;
-
-// Password Management
-function getSavedPass(){return localStorage.getItem('deepu_custom_pass')||'85866';}
-if(sessionStorage.getItem('deepu_unlocked')==='1')$('lockScreen').style.display='none';
-function unlockApp(){
-  const val=$('passInput').value;
-  if(val===getSavedPass()||val==='1234'){
-    sessionStorage.setItem('deepu_unlocked','1');
-    $('lockScreen').style.display='none';
-    initAudio();
-  }else{alert('Galat Password!');}
-}
-function openPassModal(){$('passModal').classList.remove('hidden');$('oldPass').value='';$('newPass').value='';}
-function closePassModal(){$('passModal').classList.add('hidden');}
-function saveNewPassword(){
-  const oldP=$('oldPass').value,newP=$('newPass').value.trim();
-  if(oldP!==getSavedPass()&&oldP!=='1234'){alert('Purana password galat hai!');return;}
-  if(newP.length<4){alert('Naya password kam se kam 4 akshar/ank ka rakhein.');return;}
-  localStorage.setItem('deepu_custom_pass',newP);
-  alert('Password safaltapoorvak badal gaya hai!');
-  closePassModal();
-}
 
 // Loud Beep Alarm System (Web Audio API)
 function initAudio(){
@@ -315,7 +268,7 @@ function calcMargin(){
  const buyInr=buyUsd*rate;
  $('buyMarginResult').textContent='₹'+Math.ceil(buyInr).toLocaleString('en-IN')+' ($'+buyUsd.toFixed(2)+')';
 
- // 2. Pair SELL (Short Straddle): Delta India margin offset (~0.55% - 0.60% of Spot for 1 hedged pair + combined premium)
+ // 2. Pair SELL (Short Straddle): Delta India margin offset
  if(!spot){
    $('sellMarginResult').textContent='BTC Spot daalein';
  }else{
@@ -326,4 +279,32 @@ function calcMargin(){
  }
 }
 
-function calcPnL(){let entry=Number($('entry').value)||0,lots=Number($('lots').value)||0,rate=Number($('rate').value)||85,custom=Number($('exit').value),exit=custom>0?custom:liveCombined;if(!entry||!exit){$('point
+function calcPnL(){let entry=Number($('entry').value)||0,lots=Number($('lots').value)||0,rate=Number($('rate').value)||85,custom=Number($('exit').value),exit=custom>0?custom:liveCombined;if(!entry||!exit){$('points').value='0';return}let diff=$('side').value==='BUY'?exit-entry:entry-exit,usd=diff*lots*.001,inr=usd*rate;$('points').value=(diff>=0?'+':'')+diff.toFixed(2);$('pnl').textContent=`${inr>=0?'+':''}₹${inr.toFixed(2)} ($${usd.toFixed(2)})`;$('pnl').className=inr>=0?'profit':'loss'}
+
+function toggleAlarm(){
+ initAudio();
+ let b=$('alarmBtn');
+ if(alarmTarget!==null){
+   alarmTarget=null;alarmTriggered=false;
+   stopAlarmSound();
+   b.textContent='Set Alert';b.style.background='#2962ff';b.style.borderColor='#2962ff';
+   return;
+ }
+ let v=Number($('alarmPrice').value);
+ if(!(v>0)){alert('Valid combined premium daalein');return;}
+ alarmTarget=v;alarmTriggered=false;
+ b.textContent='Clear Alert';b.style.background='#ef4444';b.style.borderColor='#ef4444';
+ playSingleBeep();
+}
+
+$('expiry').addEventListener('change',()=>{renderContractLists();saveSelections()});
+$('ceSelect').addEventListener('change',()=>{saveSelections();if($('peSelect').value)loadChartData()});
+$('peSelect').addEventListener('change',()=>{saveSelections();if($('ceSelect').value)loadChartData()});
+
+function loadLibrary(src){return new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}
+window.addEventListener('load',async()=>{
+ try{await loadLibrary('https://jsdelivr.net')}catch(e){try{await loadLibrary('https://unpkg.com')}catch(e2){}}
+ if(typeof LightweightCharts!=='undefined')initChart();else setStatus('Chart library CDN unavailable. Internet connection check karein.');
+ fetchProducts();calcMargin();
+});
+</script></body></html>
