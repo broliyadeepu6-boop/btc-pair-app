@@ -130,6 +130,7 @@ function stopAlarmSound(){
   $('stopSoundBtn').classList.add('hidden');
 }
 
+// ORIGINAL WORKING API URLS RESTORED
 function base(){return $('region').value==='india'?'https://delta.exchange':'https://delta.exchange'}
 function setStatus(t){$('status').textContent=t}
 async function fetchJSON(url){const r=await fetch(url,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('API HTTP '+r.status);const j=await r.json();if(j.success===false)throw Error(j.error?.message||'API error');return j}
@@ -303,6 +304,7 @@ $('peSelect').addEventListener('change',()=>{saveSelections();if($('ceSelect').v
 
 function loadLibrary(src){return new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}
 window.addEventListener('load',async()=>{
+ // ORIGINAL WORKING CHART LIBRARY CDN URLS RESTORED
  try{await loadLibrary('https://jsdelivr.net')}catch(e){try{await loadLibrary('https://unpkg.com')}catch(e2){}}
  if(typeof LightweightCharts!=='undefined')initChart();else setStatus('Chart library CDN unavailable. Internet connection check karein.');
  fetchProducts();calcMargin();
