@@ -23,7 +23,7 @@ button{background:#2962ff;border-color:#2962ff;font-weight:700}.controls{display
 <div id="lockScreen" class="lock"><div class="lockbox"><h2 style="color:#f59e0b">Deepu Intraday Edge</h2><p class="muted">App Password</p><input id="passInput" type="password" placeholder="Password"><button onclick="unlockApp()">Unlock App</button></div></div>
 <header><div><h1>Deepu Intraday Edge</h1><div class="muted" id="spot">BTC Spot: Loading...</div></div><select id="tf" onchange="loadChartData()"><option>1m</option><option selected>5m</option><option>15m</option></select></header>
 <div class="controls">
-<select id="region" onchange="fetchProducts()"><option value="india">Delta India</option><option value="global">Delta Global</option></select>
+<select id="region" onchange="resetRegionAndFetch()"><option value="india">Delta India</option><option value="global">Delta Global</option></select>
 <select id="expiry" onchange="renderContractLists()"><option value="">Expiry loading...</option></select>
 <select id="ceSelect"><option value="">Select Call (CE)</option></select>
 <select id="peSelect"><option value="">Select Put (PE)</option></select>
@@ -37,6 +37,10 @@ button{background:#2962ff;border-color:#2962ff;font-weight:700}.controls{display
 <div class="signal"><span>Combined CE + PE Premium</span><strong id="signal">Waiting for data...</strong></div>
 <div id="chart-container"></div><div id="status">Starting chart...</div>
 <div class="panel"><div class="alarm"><input id="alarmPrice" type="number" step=".1" placeholder="Combined premium alert"><button id="alarmBtn" onclick="toggleAlarm()">Set Alert</button></div></div>
+<div class="panel"><strong style="color:#f59e0b;font-size:13px">Delta BTC Option Margin Calculator (Estimated)</strong>
+<div class="grid3"><div><label>Contract</label><select id="marginContract" onchange="updateMarginPremium()"><option value="CE">Selected CE</option><option value="PE">Selected PE</option></select></div><div><label>Order</label><select id="marginSide" onchange="calcMargin()"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div><div><label>Lots</label><input id="marginLots" type="number" min="1" value="1" oninput="calcMargin()"></div></div>
+<div class="grid3"><div><label>Option Premium ($/BTC)</label><input id="marginPremium" type="number" min="0" step=".01" placeholder="Auto / enter" oninput="calcMargin()"></div><div><label>BTC Spot ($)</label><input id="marginSpot" type="number" min="0" step="1" placeholder="Auto / enter" oninput="calcMargin()"></div><div><label>USD/INR</label><input id="marginRate" type="number" min="1" step=".01" value="85" oninput="calcMargin()"></div></div>
+<div class="pnl"><span id="marginTitle">Estimated amount required</span><span id="marginResult">₹--</span></div><p class="muted" id="marginNote">BTC option lot size 0.001 BTC. Buy = premium cost; Sell = estimated initial margin. Fees and portfolio-level offsets are not included. Final amount may differ in Delta order window.</p></div>
 <div class="panel"><strong style="color:#f59e0b;font-size:13px">Live P/L Calculator</strong>
 <div class="grid3"><div><label>Entry ($)</label><input id="entry" type="number" value="465" step=".1" oninput="calcPnL()"></div><div><label>Lots</label><input id="lots" type="number" value="10" oninput="calcPnL()"></div><div><label>Position</label><select id="side" onchange="calcPnL()"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div></div>
 <div class="grid3"><div><label>Exit (0 = Live)</label><input id="exit" type="number" placeholder="Live" oninput="calcPnL()"></div><div><label>USD/INR</label><input id="rate" type="number" value="85" oninput="calcPnL()"></div><div><label>Points</label><input id="points" readonly value="0"></div></div>
@@ -54,14 +58,21 @@ function expiryKey(p){if(p.expiry_date)return String(p.expiry_date).slice(0,10);
 function strike(p){let n=Number(p.strike_price);if(n)return n;let m=String(p.symbol||'').match(/BTC-(\d+(?:\.\d+)?)/i);return m?Number(m[1]):0}
 async function fetchProducts(){
  clearTimeout(refreshTimer);setStatus('Loading BTC option contracts...');
+ const savedExpiry=localStorage.getItem('deepu_expiry')||$('expiry').value;
+ const savedCE=localStorage.getItem('deepu_ce')||$('ceSelect').value;
+ const savedPE=localStorage.getItem('deepu_pe')||$('peSelect').value;
  try{
   let j=await fetchJSON(base()+'/v2/products');let arr=Array.isArray(j.result)?j.result:[];
   products=arr.filter(p=>kind(p)&&(!p.state||String(p.state).toLowerCase()==='live')&&(/BTC/i.test(String(p.symbol||''))||String(p.underlying_asset?.symbol||'').toUpperCase().includes('BTC')));
   if(!products.length)throw Error('API se BTC option contracts nahi mile. Region badal kar Refresh karein.');
   let exps=[...new Set(products.map(expiryKey))].sort((a,b)=>a.localeCompare(b));
   $('expiry').innerHTML=exps.map(x=>`<option value="${x}">${x}</option>`).join('');
+  $('expiry').value=exps.includes(savedExpiry)?savedExpiry:exps[0];
   renderContractLists();
-  try{let t=await fetchJSON(base()+'/v2/tickers/BTCUSD');let x=t.result||{};let spot=Number(x.spot_price||x.close||x.last_price||0);$('spot').textContent='BTC Spot: '+(spot?'$'+spot.toLocaleString():'Unavailable')}catch(e){$('spot').textContent='BTC Spot: unavailable'}
+  if([...$('ceSelect').options].some(o=>o.value===savedCE))$('ceSelect').value=savedCE;
+  if([...$('peSelect').options].some(o=>o.value===savedPE))$('peSelect').value=savedPE;
+  saveSelections();syncMarginContract();
+  try{let t=await fetchJSON(base()+'/v2/tickers/BTCUSD');let x=t.result||{};let spot=Number(x.spot_price||x.close||x.last_price||0);$('spot').textContent='BTC Spot: '+(spot?'$'+spot.toLocaleString():'Unavailable');if(spot){$('marginSpot').value=spot;calcMargin()}}catch(e){$('spot').textContent='BTC Spot: unavailable'}
   setStatus(`${products.length} BTC options loaded. CE aur PE select karein.`);
  }catch(e){setStatus('Contract loading error: '+e.message)}
 }
@@ -70,6 +81,9 @@ function renderContractLists(){
  let calls=list.filter(p=>kind(p)==='call').sort((a,b)=>strike(a)-strike(b)),puts=list.filter(p=>kind(p)==='put').sort((a,b)=>strike(a)-strike(b));
  fillSelect('ceSelect',calls,'Select Call (CE)');fillSelect('peSelect',puts,'Select Put (PE)');
 }
+function resetRegionAndFetch(){localStorage.removeItem('deepu_expiry');localStorage.removeItem('deepu_ce');localStorage.removeItem('deepu_pe');fetchProducts()}
+function saveSelections(){localStorage.setItem('deepu_expiry',$('expiry').value||'');localStorage.setItem('deepu_ce',$('ceSelect').value||'');localStorage.setItem('deepu_pe',$('peSelect').value||'');}
+function syncMarginContract(){let sel=$('marginContract');if(!sel)return;let v=sel.value;sel.innerHTML='<option value="CE">Selected CE</option><option value="PE">Selected PE</option>';sel.value=v==='PE'?'PE':'CE';updateMarginPremium();}
 function fillSelect(id,list,placeholder){let s=$(id),old=s.value;s.innerHTML=`<option value="">${placeholder}</option>`+list.map(p=>`<option value="${p.symbol}">${p.symbol}</option>`).join('');if(list.some(p=>p.symbol===old))s.value=old;}
 function initChart(){
  if(typeof LightweightCharts==='undefined'){setStatus('Chart library load nahi hui. Internet/CDN block ho sakta hai.');return}
@@ -110,7 +124,7 @@ async function loadChartData(){
     close:+(lastCE.close+lastPE.close).toFixed(2)});
   }
   let cp=tickerPrice(ct),pp=tickerPrice(pt);
-  if(cp>0&&pp>0){liveCombined=+(cp+pp).toFixed(2);$('cePrice').textContent='$'+cp.toFixed(2);$('pePrice').textContent='$'+pp.toFixed(2);$('combined').textContent='$'+liveCombined.toFixed(2)}
+  if(cp>0&&pp>0){liveCombined=+(cp+pp).toFixed(2);$('cePrice').textContent='$'+cp.toFixed(2);$('pePrice').textContent='$'+pp.toFixed(2);$('combined').textContent='$'+liveCombined.toFixed(2);updateMarginPremium()}
   else if(combined.length){liveCombined=combined.at(-1).close;$('combined').textContent='$'+liveCombined.toFixed(2)}
   calcPnL();if(!combined.length)throw Error('Selected CE/PE ke liye matching candle history nahi mili. Same expiry ke doosre strikes try karein.');
   if(liveCombined>0){let last=combined.at(-1);last.close=liveCombined;last.high=Math.max(last.high,liveCombined);last.low=Math.min(last.low,liveCombined)}
@@ -120,13 +134,28 @@ async function loadChartData(){
   setStatus(`LIVE • ${tf} • CE ${ce} • PE ${pe} • auto refresh 10 sec`);refreshTimer=setTimeout(loadChartData,10000);
  }catch(e){setStatus('Chart/data error: '+e.message)}
 }
+async function updateMarginPremium(){
+ const side=$('marginContract').value, sym=side==='PE'?$ ('peSelect').value:$('ceSelect').value;
+ if(!sym){calcMargin();return}
+ try{const t=await getTicker(sym),v=tickerPrice(t);if(v>0)$('marginPremium').value=v;calcMargin()}catch(e){calcMargin()}
+}
+function calcMargin(){
+ const lots=Math.max(0,Number($('marginLots').value)||0),premium=Math.max(0,Number($('marginPremium').value)||0),spot=Math.max(0,Number($('marginSpot').value)||0),rate=Math.max(0,Number($('marginRate').value)||0),buy=$('marginSide').value==='BUY';
+ $('marginTitle').textContent=buy?'Estimated BUY premium cost':'Estimated SELL initial margin';
+ if(!lots||!premium||!rate||(!buy&&!spot)){$('marginResult').textContent='₹--';return}
+ const contractBTC=0.001;
+ // Delta India BTC option published baseline: long option IM=0; short option IM = index price * 0.5% + option mark price.
+ const usdPerBTC=buy?premium:(spot*0.005+premium);
+ const usd=usdPerBTC*contractBTC*lots,inr=usd*rate;
+ $('marginResult').textContent='₹'+Math.ceil(inr).toLocaleString('en-IN')+' (≈ $'+usd.toFixed(2)+')';
+}
 function calcPnL(){let entry=Number($('entry').value)||0,lots=Number($('lots').value)||0,rate=Number($('rate').value)||85,custom=Number($('exit').value),exit=custom>0?custom:liveCombined;if(!entry||!exit){$('points').value='0';return}let diff=$('side').value==='BUY'?exit-entry:entry-exit,usd=diff*lots*.001,inr=usd*rate;$('points').value=(diff>=0?'+':'')+diff.toFixed(2);$('pnl').textContent=`${inr>=0?'+':''}₹${inr.toFixed(2)} ($${usd.toFixed(2)})`;$('pnl').className=inr>=0?'profit':'loss'}
 function toggleAlarm(){let b=$('alarmBtn');if(alarmTarget!==null){alarmTarget=null;alarmTriggered=false;b.textContent='Set Alert';b.style.background='#2962ff';return}let v=Number($('alarmPrice').value);if(!(v>0)){alert('Valid premium daalein');return}alarmTarget=v;alarmTriggered=false;b.textContent='Clear Alert';b.style.background='#ef4444'}
-$('ceSelect').addEventListener('change',()=>{if($('peSelect').value)loadChartData()});$('peSelect').addEventListener('change',()=>{if($('ceSelect').value)loadChartData()});
+$('expiry').addEventListener('change',()=>{renderContractLists();saveSelections();syncMarginContract()});$('ceSelect').addEventListener('change',()=>{saveSelections();syncMarginContract();if($('peSelect').value)loadChartData()});$('peSelect').addEventListener('change',()=>{saveSelections();syncMarginContract();if($('ceSelect').value)loadChartData()});
 function loadLibrary(src){return new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}
 window.addEventListener('load',async()=>{
  try{await loadLibrary('https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js')}catch(e){try{await loadLibrary('https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js')}catch(e2){}}
  if(typeof LightweightCharts!=='undefined')initChart();else setStatus('Chart library CDN unavailable. Internet connection check karein.');
- fetchProducts();
+ fetchProducts();calcMargin();
 });
 </script></body></html>
