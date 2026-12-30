@@ -92,7 +92,7 @@
   <div class="controls">
     <select id="expirySelect"></select>
     <input type="number" id="strikeInput" step="200" placeholder="Strike" />
-    <select id="apiRegion">
+    <select id="apiRegion" onchange="fetchProducts()">
       <option value="https://delta.exchange">Delta India</option>
       <option value="https://delta.exchange">Delta Global</option>
     </select>
@@ -120,7 +120,7 @@
   </div>
 
   <div id="chart-container">
-    <div class="status-msg" id="statusMsg">Connecting...</div>
+    <div class="status-msg" id="statusMsg">Connecting to Delta India...</div>
   </div>
 
   <div class="panel">
@@ -237,6 +237,7 @@
 
     async function fetchProducts() {
       const baseUrl = document.getElementById('apiRegion').value;
+      document.getElementById('statusMsg').innerText = 'Loading expiries...';
       try {
         const res = await fetch(`${baseUrl}/v2/products`);
         const json = await res.json();
@@ -259,7 +260,7 @@
         document.getElementById('strikeInput').value = Math.round(spot / 200) * 200;
         loadChartData();
       } catch (e) {
-        document.getElementById('statusMsg').innerText = 'Network error. Tap Load.';
+        document.getElementById('statusMsg').innerText = 'Network error. Switch region & tap Load.';
       }
     }
 
@@ -293,7 +294,10 @@
           const ce = ceMap.get(pe.time);
           if (ce) combined.push({ time: pe.time, open: +(ce.open+pe.open).toFixed(2), high: +(ce.high+pe.high).toFixed(2), low: +(ce.low+pe.low).toFixed(2), close: +(ce.close+pe.close).toFixed(2) });
         });
-        if (!combined.length) return;
+        if (!combined.length) {
+          document.getElementById('statusMsg').innerText = `No candles for ${strike} ${exp}`;
+          return;
+        }
 
         const liveCe = parseFloat(ceTick.result?.mark_price || combined[combined.length-1].close/2);
         const livePe = parseFloat(peTick.result?.mark_price || combined[combined.length-1].close/2);
@@ -327,7 +331,9 @@
         document.getElementById('statusMsg').innerText = `${strike} ${exp} (${tf}) • Live`;
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(loadChartData, 8000);
-      } catch (e) {}
+      } catch (e) {
+        document.getElementById('statusMsg').innerText = 'Error loading chart. Tap Load.';
+      }
     }
 
     function toggleAlarm() {
