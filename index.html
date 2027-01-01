@@ -73,7 +73,7 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 <h2 style="color:#f59e0b">Deepu Intraday Edge</h2>
 <p class="muted">App Password</p>
 <input id="passInput" type="password" placeholder="Password">
-<button onclick="unlockApp()">Unlock App</button>
+<button type="button" onclick="unlockApp()">Unlock App</button>
 </div>
 </div>
 
@@ -85,8 +85,8 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 </div>
 
 <div class="market-tabs">
-<button id="tabBTC" class="m-tab active-btc" onclick="switchAppMode('BTC')">₿ BTC</button>
-<button id="tabNIFTY" class="m-tab" onclick="switchAppMode('NIFTY')">📈 NIFTY</button>
+<button type="button" id="tabBTC" class="m-tab active-btc" onclick="switchAppMode('BTC')">₿ BTC</button>
+<button type="button" id="tabNIFTY" class="m-tab" onclick="switchAppMode('NIFTY')">📈 NIFTY</button>
 </div>
 
 <select id="tf" onchange="onTimeframeChange()">
@@ -119,8 +119,8 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 <option value="">Select Put (PE)</option>
 </select>
 
-<button onclick="fetchProducts()">Refresh Contracts</button>
-<button onclick="loadChartData()">Load Chart</button>
+<button type="button" onclick="fetchProducts()">Refresh Contracts</button>
+<button type="button" onclick="loadChartData()">Load Chart</button>
 </div>
 
 <div class="stats">
@@ -149,7 +149,7 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 <div class="panel">
 <div class="alarm">
 <input id="alarmPrice" type="number" step=".1" placeholder="Combined premium alert">
-<button id="alarmBtn" onclick="toggleAlarm()">Set Alert</button>
+<button type="button" id="alarmBtn" onclick="toggleAlarm()">Set Alert</button>
 </div>
 </div>
 
@@ -213,7 +213,7 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 <label><input type="checkbox" id="showNiftyEMA" checked onchange="loadNIFTYData()"> EMA 9/21</label>
 <label><input type="checkbox" id="showNiftySig" checked onchange="loadNIFTYData()"> CE/PE Signals</label>
 <input type="number" id="niftyStrike" placeholder="Strike (Auto ATM)" step="50" style="width:125px;padding:7px">
-<button onclick="loadNIFTYData()" style="padding:7px 12px;margin-left:auto">Refresh NIFTY</button>
+<button type="button" onclick="loadNIFTYData()" style="padding:7px 12px;margin-left:auto">Refresh NIFTY</button>
 </div>
 
 <div class="stats">
@@ -321,7 +321,7 @@ else loadNIFTYData();
 }
 
 // =========================================================
-// BTC FUNCTIONS (UNCHANGED FROM YOUR ORIGINAL CODE)
+// BTC FUNCTIONS (DELTA EXCHANGE)
 // =========================================================
 function base(){
 return $('region').value==='india'
@@ -622,6 +622,4 @@ $('peSelect').addEventListener('change',()=>{saveSelections();if($('ceSelect').v
 
 // =========================================================
 // NIFTY FUNCTIONS (NO API KEY - PINE SCRIPT INDICATOR PORT)
-// =========================================================
-const PROXIES=[
-u=>`https://allorigins.win{encodeURIComponent(u)}
+// ============================================
