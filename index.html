@@ -1,27 +1,30 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hi">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b0e14">
 <title>Deepu Intraday Edge</title>
+
 <style>
-*{box-sizing:border-box;font-family:system-ui,sans-serif}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
 body{margin:0;background:#0b0e14;color:#e2e8f0}
 header,.panel{background:#131722;padding:10px;border-bottom:1px solid #2a2e39}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{font-size:16px;color:#f59e0b;margin:0}
 small,.muted{color:#94a3b8;font-size:11px}
-select,input,button{background:#1e222d;color:white;border:1px solid #363a45;border-radius:7px;padding:10px;font-size:13px;min-width:0}
+select,input,button{background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:7px;padding:10px;font-size:13px;min-width:0}
 button{background:#2962ff;border-color:#2962ff;font-weight:700}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px;background:#131722}
-.controls>*{width:100%;min-height:42px}
+.controls select,.controls button{width:100%;min-height:42px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px}
 .card{background:#161b26;border:1px solid #232936;border-radius:8px;padding:9px;min-width:0}
 .card small{display:block}
 .card strong{display:block;font-size:15px;margin-top:5px;overflow-wrap:anywhere}
-.ce{color:#38bdf8}.pe{color:#f472b6}.comb{color:#facc15}
+.ce{color:#38bdf8}
+.pe{color:#f472b6}
+.comb{color:#facc15}
 .signal{display:flex;justify-content:space-between;gap:8px;padding:9px;background:#1a202c;font-size:12px}
 #chart-container{height:390px;width:100%;position:relative;background:#0b0e14}
 #status{padding:9px;color:#facc15;background:#111722;font-size:12px;overflow-wrap:anywhere}
@@ -32,10 +35,10 @@ button{background:#2962ff;border-color:#2962ff;font-weight:700}
 .grid3>div{min-width:0}
 .grid3 input,.grid3 select{width:100%}
 label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
-.pnl{display:flex;justify-content:space-between;gap:5px;padding:10px;background:#0f131a;border-radius:7px;font-weight:700;overflow-wrap:anywhere}
-.profit{color:#22c55e}.loss{color:#ef4444}
-.readonly{background:#111722;color:#facc15}
-.lock{position:fixed;inset:0;background:#0b0e14;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.pnl{display:flex;justify-content:space-between;padding:10px;background:#0f131a;border-radius:7px;font-weight:700;gap:5px}
+.profit{color:#22c55e}
+.loss{color:#ef4444}
+.lock{position:fixed;inset:0;background:#0b0e14;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
 .lockbox{background:#131722;border:1px solid #2a2e39;border-radius:14px;padding:22px;width:100%;max-width:340px;text-align:center}
 .lockbox input,.lockbox button{width:100%;margin-top:10px}
 @media(max-width:380px){
@@ -45,6 +48,7 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 }
 </style>
 </head>
+
 <body>
 
 <div id="lockScreen" class="lock">
@@ -52,8 +56,7 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 <h2 style="color:#f59e0b">Deepu Intraday Edge</h2>
 <p class="muted">App Password</p>
 <input id="passInput" type="password" placeholder="Password">
-<button type="button" id="unlockBtn">Unlock App</button>
-<p id="lockError" style="color:#ef4444;font-size:12px"></p>
+<button onclick="unlockApp()">Unlock App</button>
 </div>
 </div>
 
@@ -62,7 +65,7 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 <h1>Deepu Intraday Edge</h1>
 <div class="muted" id="spot">BTC Spot: Loading...</div>
 </div>
-<select id="tf">
+<select id="tf" onchange="loadChartData()">
 <option>1m</option>
 <option selected>5m</option>
 <option>15m</option>
@@ -70,21 +73,25 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 </header>
 
 <div class="controls">
-<select id="region">
+<select id="region" onchange="resetRegionAndFetch()">
 <option value="india">Delta India</option>
 <option value="global">Delta Global</option>
 </select>
-<select id="expiry">
+
+<select id="expiry" onchange="renderContractLists()">
 <option value="">Expiry loading...</option>
 </select>
+
 <select id="ceSelect">
 <option value="">Select Call (CE)</option>
 </select>
+
 <select id="peSelect">
 <option value="">Select Put (PE)</option>
 </select>
-<button id="refreshBtn">Refresh Contracts</button>
-<button id="loadBtn">Load Chart</button>
+
+<button onclick="fetchProducts()">Refresh Contracts</button>
+<button onclick="loadChartData()">Load Chart</button>
 </div>
 
 <div class="stats">
@@ -113,74 +120,8 @@ label{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
 <div class="panel">
 <div class="alarm">
 <input id="alarmPrice" type="number" step=".1" placeholder="Combined premium alert">
-<button id="alarmBtn">Set Alert</button>
+<button id="alarmBtn" onclick="toggleAlarm()">Set Alert</button>
 </div>
-<p class="muted">Premium target cross hone par sound aur vibration alert.</p>
-</div>
-
-<div class="panel">
-<strong style="color:#f59e0b;font-size:13px">
-Delta BTC CE + PE Combined Margin Calculator
-</strong>
-
-<div class="grid3">
-<div>
-<label>Order</label>
-<select id="marginSide">
-<option value="BUY">BUY</option>
-<option value="SELL">SELL</option>
-</select>
-</div>
-<div>
-<label>CE Lots</label>
-<input id="ceLots" type="number" min="0" value="1">
-</div>
-<div>
-<label>PE Lots</label>
-<input id="peLots" type="number" min="0" value="1">
-</div>
-</div>
-
-<div class="grid3">
-<div>
-<label>CE Premium ($)</label>
-<input id="ceMarginPremium" class="readonly" readonly placeholder="Select CE">
-</div>
-<div>
-<label>PE Premium ($)</label>
-<input id="peMarginPremium" class="readonly" readonly placeholder="Select PE">
-</div>
-<div>
-<label>BTC Spot ($)</label>
-<input id="marginSpot" type="number" min="0" step="1" placeholder="Auto / enter">
-</div>
-</div>
-
-<div class="grid3">
-<div>
-<label>USD/INR</label>
-<input id="marginRate" type="number" min="1" step=".01" value="85">
-</div>
-<div>
-<label>CE Margin</label>
-<strong id="ceMarginResult" class="ce">₹--</strong>
-</div>
-<div>
-<label>PE Margin</label>
-<strong id="peMarginResult" class="pe">₹--</strong>
-</div>
-</div>
-
-<div class="pnl">
-<span id="marginTitle">TOTAL REQUIRED MARGIN</span>
-<span id="marginResult" class="comb">₹--</span>
-</div>
-
-<p class="muted">
-Select CE and PE above. Their premiums are fetched automatically.
-Assumed lot size: 0.001 BTC. BUY = premium cost.
-SELL = estimated margin. Actual exchange margin may differ.
-</p>
 </div>
 
 <div class="panel">
@@ -189,15 +130,17 @@ SELL = estimated margin. Actual exchange margin may differ.
 <div class="grid3">
 <div>
 <label>Entry ($)</label>
-<input id="entry" type="number" value="465" step=".1">
+<input id="entry" type="number" value="465" step=".1" oninput="calcPnL()">
 </div>
+
 <div>
 <label>Lots</label>
-<input id="lots" type="number" value="10">
+<input id="lots" type="number" value="10" oninput="calcPnL()">
 </div>
+
 <div>
 <label>Position</label>
-<select id="side">
+<select id="side" onchange="calcPnL()">
 <option value="BUY">BUY</option>
 <option value="SELL">SELL</option>
 </select>
@@ -207,12 +150,14 @@ SELL = estimated margin. Actual exchange margin may differ.
 <div class="grid3">
 <div>
 <label>Exit (0 = Live)</label>
-<input id="exit" type="number" placeholder="Live">
+<input id="exit" type="number" placeholder="Live" oninput="calcPnL()">
 </div>
+
 <div>
 <label>USD/INR</label>
-<input id="rate" type="number" value="85">
+<input id="rate" type="number" value="85" oninput="calcPnL()">
 </div>
+
 <div>
 <label>Points</label>
 <input id="points" readonly value="0">
@@ -223,58 +168,35 @@ SELL = estimated margin. Actual exchange margin may differ.
 <span>Net P/L</span>
 <span id="pnl" class="profit">₹0.00 ($0.00)</span>
 </div>
-<p class="muted">Assumed 1 lot = 0.001 BTC. Verify contract specifications.</p>
+
+<p class="muted">Calculator assumes 1 lot = 0.001 BTC. Verify contract specifications.</p>
 </div>
 
 <script>
-(function(){
-
-"use strict";
 
 const $=id=>document.getElementById(id);
 
 let products=[];
-let chart=null;
-let pairLineSeries=null;
+let chart,pairLineSeries;
 let refreshTimer=null;
 let liveCombined=0;
 let alarmTarget=null;
 let alarmTriggered=false;
-let audioContext=null;
 let chartReady=false;
-let requestRunning=false;
-let lastHistory=[];
-
-/* PASSWORD */
-function unlockApp(){
-
-const pass=$('passInput').value.trim();
-
-if(pass==='85866'){
-sessionStorage.setItem('deepu_unlocked','1');
-$('lockScreen').style.display='none';
-$('lockError').textContent='';
-}else{
-$('lockError').textContent='Wrong password. Try again.';
-$('passInput').value='';
-$('passInput').focus();
-}
-
-}
-
-window.unlockApp=unlockApp;
-
-$('unlockBtn').addEventListener('click',unlockApp);
-
-$('passInput').addEventListener('keydown',e=>{
-if(e.key==='Enter')unlockApp();
-});
 
 if(sessionStorage.getItem('deepu_unlocked')==='1'){
 $('lockScreen').style.display='none';
 }
 
-/* API */
+function unlockApp(){
+if($('passInput').value==='85866'){
+sessionStorage.setItem('deepu_unlocked','1');
+$('lockScreen').style.display='none';
+}else{
+alert('Wrong password');
+}
+}
+
 function base(){
 return $('region').value==='india'
 ?'https://api.india.delta.exchange'
@@ -286,51 +208,116 @@ $('status').textContent=t;
 }
 
 async function fetchJSON(url){
-
 const r=await fetch(url,{headers:{Accept:'application/json'}});
-
 if(!r.ok)throw Error('API HTTP '+r.status);
-
 const j=await r.json();
-
 if(j.success===false)throw Error(j.error?.message||'API error');
-
 return j;
-
 }
 
 function kind(p){
-
 let s=String(p.symbol||'').toUpperCase();
 let t=String(p.contract_type||'').toLowerCase();
 
-if(t.includes('call')||/^C-BTC-/.test(s)||/-C-/.test(s)||s.endsWith('-C'))return 'call';
-if(t.includes('put')||/^P-BTC-/.test(s)||/-P-/.test(s)||s.endsWith('-P'))return 'put';
+if(t.includes('call')||/^C-BTC-/.test(s)||/-C-/.test(s)||s.endsWith('-C'))return'call';
+if(t.includes('put')||/^P-BTC-/.test(s)||/-P-/.test(s)||s.endsWith('-P'))return'put';
 
-return '';
-
+return'';
 }
 
 function expiryKey(p){
-
 if(p.expiry_date)return String(p.expiry_date).slice(0,10);
 if(p.settlement_time)return String(p.settlement_time).slice(0,10);
-
 let a=String(p.symbol||'').split('-');
 return a[a.length-1]||'Other';
-
 }
 
 function strike(p){
-
 let n=Number(p.strike_price);
-
 if(n)return n;
-
 let m=String(p.symbol||'').match(/BTC-(\d+(?:\.\d+)?)/i);
-
 return m?Number(m[1]):0;
+}
 
+async function fetchProducts(){
+
+clearTimeout(refreshTimer);
+setStatus('Loading BTC option contracts...');
+
+const savedExpiry=localStorage.getItem('deepu_expiry')||$('expiry').value;
+const savedCE=localStorage.getItem('deepu_ce')||$('ceSelect').value;
+const savedPE=localStorage.getItem('deepu_pe')||$('peSelect').value;
+
+try{
+
+let j=await fetchJSON(base()+'/v2/products');
+let arr=Array.isArray(j.result)?j.result:[];
+
+products=arr.filter(p=>
+kind(p)&&
+(!p.state||String(p.state).toLowerCase()==='live')&&
+(/BTC/i.test(String(p.symbol||''))||
+String(p.underlying_asset?.symbol||'').toUpperCase().includes('BTC'))
+);
+
+if(!products.length)throw Error('API se BTC option contracts nahi mile. Region badal kar Refresh karein.');
+
+let exps=[...new Set(products.map(expiryKey))].sort((a,b)=>a.localeCompare(b));
+
+$('expiry').innerHTML=exps.map(x=>`<option value="${x}">${x}</option>`).join('');
+
+$('expiry').value=exps.includes(savedExpiry)?savedExpiry:exps[0];
+
+renderContractLists();
+
+if([...$('ceSelect').options].some(o=>o.value===savedCE)){
+$('ceSelect').value=savedCE;
+}
+
+if([...$('peSelect').options].some(o=>o.value===savedPE)){
+$('peSelect').value=savedPE;
+}
+
+saveSelections();
+
+try{
+let t=await fetchJSON(base()+'/v2/tickers/BTCUSD');
+let x=t.result||{};
+let spot=Number(x.spot_price||x.close||x.last_price||0);
+
+$('spot').textContent='BTC Spot: '+(spot?'$'+spot.toLocaleString():'Unavailable');
+
+}catch(e){
+$('spot').textContent='BTC Spot: unavailable';
+}
+
+setStatus(`${products.length} BTC options loaded. CE aur PE select karein.`);
+
+}catch(e){
+setStatus('Contract loading error: '+e.message);
+}
+}
+
+function renderContractLists(){
+
+let exp=$('expiry').value;
+let list=products.filter(p=>expiryKey(p)===exp);
+
+let calls=list.filter(p=>kind(p)==='call').sort((a,b)=>strike(a)-strike(b));
+let puts=list.filter(p=>kind(p)==='put').sort((a,b)=>strike(a)-strike(b));
+
+fillSelect('ceSelect',calls,'Select Call (CE)');
+fillSelect('peSelect',puts,'Select Put (PE)');
+
+}
+
+function resetRegionAndFetch(){
+
+localStorage.removeItem('deepu_expiry');
+localStorage.removeItem('deepu_ce');
+localStorage.removeItem('deepu_pe');
+
+fetchProducts();
 }
 
 function saveSelections(){
@@ -349,252 +336,74 @@ let old=s.value;
 s.innerHTML=`<option value="">${placeholder}</option>`+
 list.map(p=>`<option value="${p.symbol}">${p.symbol}</option>`).join('');
 
-if(list.some(p=>p.symbol===old))s.value=old;
-
-}
-
-function renderContractLists(){
-
-let exp=$('expiry').value;
-let list=products.filter(p=>expiryKey(p)===exp);
-
-let calls=list.filter(p=>kind(p)==='call').sort((a,b)=>strike(a)-strike(b));
-let puts=list.filter(p=>kind(p)==='put').sort((a,b)=>strike(a)-strike(b));
-
-fillSelect('ceSelect',calls,'Select Call (CE)');
-fillSelect('peSelect',puts,'Select Put (PE)');
-
-}
-
-async function fetchProducts(){
-
-clearTimeout(refreshTimer);
-
-setStatus('Loading BTC option contracts...');
-
-let savedExpiry=localStorage.getItem('deepu_expiry');
-let savedCE=localStorage.getItem('deepu_ce');
-let savedPE=localStorage.getItem('deepu_pe');
-
-try{
-
-let j=await fetchJSON(base()+'/v2/products');
-let arr=Array.isArray(j.result)?j.result:[];
-
-products=arr.filter(p=>
-kind(p)&&
-(!p.state||String(p.state).toLowerCase()==='live')&&
-(/BTC/i.test(String(p.symbol||''))||
-String(p.underlying_asset?.symbol||'').toUpperCase().includes('BTC'))
-);
-
-if(!products.length)throw Error('BTC options nahi mile. Region badal kar try karein.');
-
-let exps=[...new Set(products.map(expiryKey))].sort((a,b)=>a.localeCompare(b));
-
-$('expiry').innerHTML=exps.map(x=>`<option value="${x}">${x}</option>`).join('');
-
-$('expiry').value=exps.includes(savedExpiry)?savedExpiry:exps[0];
-
-renderContractLists();
-
-if([...$('ceSelect').options].some(o=>o.value===savedCE))$('ceSelect').value=savedCE;
-if([...$('peSelect').options].some(o=>o.value===savedPE))$('peSelect').value=savedPE;
-
-saveSelections();
-
-await updateMarginPremium();
-
-try{
-
-let t=await fetchJSON(base()+'/v2/tickers/BTCUSD');
-let x=t.result||{};
-let spot=Number(x.spot_price||x.close||x.last_price||0);
-
-$('spot').textContent='BTC Spot: '+(spot?'$'+spot.toLocaleString():'Unavailable');
-
-if(spot){
-$('marginSpot').value=spot;
-calcMargin();
-}
-
-}catch(e){
-$('spot').textContent='BTC Spot: unavailable';
-}
-
-setStatus(products.length+' BTC options loaded. CE aur PE select karein.');
-
-}catch(e){
-setStatus('Contract loading error: '+e.message);
+if(list.some(p=>p.symbol===old)){
+s.value=old;
 }
 
 }
 
-function resetRegionAndFetch(){
-
-localStorage.removeItem('deepu_expiry');
-localStorage.removeItem('deepu_ce');
-localStorage.removeItem('deepu_pe');
-
-$('ceSelect').innerHTML='<option value="">Select Call (CE)</option>';
-$('peSelect').innerHTML='<option value="">Select Put (PE)</option>';
-
-fetchProducts();
-
-}
-
-/* TICKER */
-async function getTicker(symbol){
-
-let j=await fetchJSON(base()+'/v2/tickers/'+encodeURIComponent(symbol));
-
-return j.result||{};
-
-}
-
-function tickerPrice(t){
-
-return Number(t.mark_price||t.close||t.last_price||t.spot_price||0);
-
-}
-
-/* PREMIUM */
-async function updateMarginPremium(){
-
-let ce=$('ceSelect').value;
-let pe=$('peSelect').value;
-
-let cp=0,pp=0;
-
-try{
-
-let [ct,pt]=await Promise.all([
-ce?getTicker(ce):Promise.resolve(null),
-pe?getTicker(pe):Promise.resolve(null)
-]);
-
-if(ct)cp=tickerPrice(ct);
-if(pt)pp=tickerPrice(pt);
-
-}catch(e){}
-
-$('ceMarginPremium').value=cp>0?cp.toFixed(2):'';
-$('peMarginPremium').value=pp>0?pp.toFixed(2):'';
-
-if(cp>0)$('cePrice').textContent='$'+cp.toFixed(2);
-if(pp>0)$('pePrice').textContent='$'+pp.toFixed(2);
-
-calcMargin();
-
-}
-
-/* MARGIN */
-function calcMargin(){
-
-let ceLots=Math.max(0,Number($('ceLots').value)||0);
-let peLots=Math.max(0,Number($('peLots').value)||0);
-
-let cePremium=Math.max(0,Number($('ceMarginPremium').value)||0);
-let pePremium=Math.max(0,Number($('peMarginPremium').value)||0);
-
-let spot=Math.max(0,Number($('marginSpot').value)||0);
-let rate=Math.max(0,Number($('marginRate').value)||0);
-
-let buy=$('marginSide').value==='BUY';
-let lotSize=0.001;
-
-let ceUSD=0;
-let peUSD=0;
-
-if(buy){
-
-ceUSD=cePremium*lotSize*ceLots;
-peUSD=pePremium*lotSize*peLots;
-
-}else{
-
-ceUSD=(spot*0.005+cePremium)*lotSize*ceLots;
-peUSD=(spot*0.005+pePremium)*lotSize*peLots;
-
-}
-
-let ceINR=ceUSD*rate;
-let peINR=peUSD*rate;
-let total=ceINR+peINR;
-
-$('marginTitle').textContent=buy?'TOTAL BUY PREMIUM COST':'TOTAL ESTIMATED SELL MARGIN';
-
-$('ceMarginResult').textContent=ceLots&&cePremium&&rate
-?'₹'+Math.ceil(ceINR).toLocaleString('en-IN'):'₹--';
-
-$('peMarginResult').textContent=peLots&&pePremium&&rate
-?'₹'+Math.ceil(peINR).toLocaleString('en-IN'):'₹--';
-
-if(!rate||(!cePremium&&!pePremium)||(!ceLots&&!peLots)||(!buy&&!spot)){
-$('marginResult').textContent='₹--';
-return;
-}
-
-$('marginResult').textContent=
-'₹'+Math.ceil(total).toLocaleString('en-IN')+
-' (≈ $'+(ceUSD+peUSD).toFixed(2)+')';
-
-}
-
-/* IST TIME */
+// Indian time formatter (IST UTC+5:30)
 function formatIST(time){
 
-if(typeof time!=='number')return '';
+let timestamp=typeof time==='number'
+?time
+:Date.UTC(time.year,time.month-1,time.day)/1000;
 
-let d=new Date(time*1000+19800000);
-
-return String(d.getUTCHours()).padStart(2,'0')+':'+
-String(d.getUTCMinutes()).padStart(2,'0');
+return new Date(timestamp*1000).toLocaleTimeString('en-IN',{
+timeZone:'Asia/Kolkata',
+hour:'2-digit',
+minute:'2-digit',
+hour12:false
+});
 
 }
 
-/* CHART */
 function initChart(){
 
 if(typeof LightweightCharts==='undefined'){
-setStatus('Chart library load nahi hui. Internet check karein.');
+setStatus('Chart library load nahi hui. Internet/CDN block ho sakta hai.');
 return;
 }
 
 let el=$('chart-container');
 
 chart=LightweightCharts.createChart(el,{
+
 width:el.clientWidth,
 height:el.clientHeight,
+
 layout:{
 background:{color:'#0b0e14'},
 textColor:'#94a3b8'
 },
+
+localization:{
+timeFormatter:formatIST
+},
+
 grid:{
 vertLines:{color:'#1a202c'},
 horzLines:{color:'#1a202c'}
 },
+
 rightPriceScale:{
-borderColor:'#2a2e39',
-autoScale:true
+borderColor:'#2a2e39'
 },
+
 timeScale:{
 borderColor:'#2a2e39',
 timeVisible:true,
 secondsVisible:false,
 tickMarkFormatter:formatIST
-},
-localization:{
-timeFormatter:formatIST
 }
+
 });
 
 pairLineSeries=chart.addLineSeries({
 color:'#22c55e',
 lineWidth:3,
 priceLineVisible:true,
-lastValueVisible:true,
-crosshairMarkerVisible:true
+lastValueVisible:true
 });
 
 chartReady=true;
@@ -610,7 +419,6 @@ height:el.clientHeight
 
 }
 
-/* CANDLE API */
 async function getCandles(symbol,tf){
 
 let end=Math.floor(Date.now()/1000);
@@ -621,100 +429,49 @@ let u=new URL(base()+'/v2/history/candles');
 
 u.search=new URLSearchParams({
 resolution:tf,
-symbol:symbol,
+symbol,
 start:String(start),
 end:String(end)
 });
 
 let j=await fetchJSON(u.toString());
 
-return(j.result||[]).map(c=>({
+return(j.result||[])
+.map(c=>({
 time:Number(c.time),
 open:Number(c.open),
 high:Number(c.high),
 low:Number(c.low),
 close:Number(c.close)
-})).filter(c=>
-[c.time,c.open,c.high,c.low,c.close].every(Number.isFinite)
-).sort((a,b)=>a.time-b.time);
+}))
+.filter(c=>[c.time,c.open,c.high,c.low,c.close].every(Number.isFinite))
+.sort((a,b)=>a.time-b.time);
 
 }
 
-/* ALARM */
-function playAlarm(){
+async function getTicker(symbol){
 
-try{
-
-let AC=window.AudioContext||window.webkitAudioContext;
-
-if(AC){
-
-if(!audioContext)audioContext=new AC();
-
-if(audioContext.state==='suspended')audioContext.resume();
-
-for(let i=0;i<4;i++){
-
-let osc=audioContext.createOscillator();
-let gain=audioContext.createGain();
-
-osc.type='sine';
-osc.frequency.value=900;
-gain.gain.value=0.2;
-
-osc.connect(gain);
-gain.connect(audioContext.destination);
-
-let start=audioContext.currentTime+i*0.4;
-
-osc.start(start);
-osc.stop(start+0.25);
+let j=await fetchJSON(base()+'/v2/tickers/'+encodeURIComponent(symbol));
+return j.result||{};
 
 }
 
-}
+function tickerPrice(t){
 
-}catch(e){}
-
-try{
-if(navigator.vibrate)navigator.vibrate([400,200,400,200,600]);
-}catch(e){}
+return Number(t.mark_price||t.close||t.last_price||t.spot_price||0);
 
 }
 
-function checkAlarm(oldPrice,newPrice){
-
-if(alarmTarget===null||alarmTriggered||newPrice<=0)return;
-if(oldPrice<=0)return;
-
-let crossed=
-(oldPrice<alarmTarget&&newPrice>=alarmTarget)||
-(oldPrice>alarmTarget&&newPrice<=alarmTarget);
-
-if(crossed){
-
-alarmTriggered=true;
-playAlarm();
-
-alert('CE + PE PREMIUM ALERT! Current: $'+newPrice.toFixed(2));
-
-}
-
-}
-
-/* LOAD CHART DATA */
 async function loadChartData(){
 
 clearTimeout(refreshTimer);
-
-if(requestRunning)return;
 
 let ce=$('ceSelect').value;
 let pe=$('peSelect').value;
 let tf=$('tf').value;
 
 if(!ce||!pe){
-setStatus('Pehle CE aur PE dono select karein.');
+setStatus('Pehle CE aur PE dono contract select karein.');
 return;
 }
 
@@ -722,8 +479,6 @@ if(!chartReady){
 setStatus('Chart ready nahi hai. Page reload karein.');
 return;
 }
-
-requestRunning=true;
 
 setStatus('CE + PE data load ho raha hai...');
 
@@ -749,26 +504,24 @@ byTime.get(c.time).pe=c;
 });
 
 let times=[...byTime.keys()].sort((a,b)=>a-b);
-let lastCE=null,lastPE=null;
-let combined=[];
+let lastCE=null,lastPE=null,combined=[];
 
-for(let time of times){
+for(const time of times){
 
-let legs=byTime.get(time);
+const legs=byTime.get(time);
 
 if(legs.ce)lastCE=legs.ce;
 if(legs.pe)lastPE=legs.pe;
 
 if(!lastCE||!lastPE)continue;
 
-let value=Number((lastCE.close+lastPE.close).toFixed(2));
-
-if(Number.isFinite(value)&&value>0){
 combined.push({
-time:time,
-value:value
+time,
+open:+(lastCE.open+lastPE.open).toFixed(2),
+high:+(lastCE.high+lastPE.high).toFixed(2),
+low:+(lastCE.low+lastPE.low).toFixed(2),
+close:+(lastCE.close+lastPE.close).toFixed(2)
 });
-}
 
 }
 
@@ -777,88 +530,92 @@ let pp=tickerPrice(pt);
 
 if(cp>0&&pp>0){
 
-let old=liveCombined;
-
-liveCombined=Number((cp+pp).toFixed(2));
+liveCombined=+(cp+pp).toFixed(2);
 
 $('cePrice').textContent='$'+cp.toFixed(2);
 $('pePrice').textContent='$'+pp.toFixed(2);
 $('combined').textContent='$'+liveCombined.toFixed(2);
 
-$('ceMarginPremium').value=cp.toFixed(2);
-$('peMarginPremium').value=pp.toFixed(2);
-
-calcMargin();
-checkAlarm(old,liveCombined);
-
 }else if(combined.length){
 
-let old=liveCombined;
-liveCombined=combined[combined.length-1].value;
-
+liveCombined=combined.at(-1).close;
 $('combined').textContent='$'+liveCombined.toFixed(2);
-
-checkAlarm(old,liveCombined);
 
 }
 
 calcPnL();
 
 if(!combined.length){
-throw Error('Candle history nahi mili. Doosre strikes try karein.');
+throw Error('Selected CE/PE ke liye matching candle history nahi mili. Same expiry ke doosre strikes try karein.');
 }
 
-/* IMPORTANT FIX: LINE SERIES NEEDS TIME + VALUE */
 if(liveCombined>0){
 
-let last=combined[combined.length-1];
+let last=combined.at(-1);
 
-if(last.time===Math.floor(Date.now()/1000)){
-last.value=liveCombined;
-}else{
-combined.push({
-time:Math.floor(Date.now()/1000),
-value:liveCombined
-});
-}
+last.close=liveCombined;
+last.high=Math.max(last.high,liveCombined);
+last.low=Math.min(last.low,liveCombined);
 
 }
 
-/* SORT AND REMOVE DUPLICATE TIMES */
-let cleanMap=new Map();
-
-combined.forEach(c=>{
-if(Number.isFinite(c.time)&&Number.isFinite(c.value)){
-cleanMap.set(c.time,{time:c.time,value:c.value});
-}
-});
-
-let chartData=[...cleanMap.values()].sort((a,b)=>a.time-b.time);
-
-/* THIS IS THE CORRECT LINE CHART DATA */
-pairLineSeries.setData(chartData);
-
-chart.timeScale().fitContent();
+pairLineSeries.setData(combined.map(c=>({
+time:c.time,
+value:c.close
+})));
 
 $('signal').textContent='CE + PE: $'+liveCombined.toFixed(2);
 $('signal').style.color='#22c55e';
 
-setStatus('LIVE • '+tf+' • IST • CE '+ce+' • PE '+pe+' • Auto refresh 10 sec');
+chart.timeScale().fitContent();
+
+if(alarmTarget!==null&&!alarmTriggered&&liveCombined>0&&Math.abs(liveCombined-alarmTarget)<=1.5){
+
+alarmTriggered=true;
+alert('CE+PE premium alert: $'+liveCombined.toFixed(2));
+
+}
+
+setStatus(`LIVE • ${tf} • IST • CE ${ce} • PE ${pe} • auto refresh 10 sec`);
+
+refreshTimer=setTimeout(loadChartData,10000);
 
 }catch(e){
 
 setStatus('Chart/data error: '+e.message);
 
-}finally{
-
-requestRunning=false;
-refreshTimer=setTimeout(loadChartData,10000);
-
 }
 
 }
 
-/* ALARM BUTTON */
+function calcPnL(){
+
+let entry=Number($('entry').value)||0;
+let lots=Number($('lots').value)||0;
+let rate=Number($('rate').value)||85;
+
+let custom=Number($('exit').value);
+let exit=custom>0?custom:liveCombined;
+
+if(!entry||!exit){
+$('points').value='0';
+return;
+}
+
+let diff=$('side').value==='BUY'?exit-entry:entry-exit;
+
+let usd=diff*lots*.001;
+let inr=usd*rate;
+
+$('points').value=(diff>=0?'+':'')+diff.toFixed(2);
+
+$('pnl').textContent=
+`${inr>=0?'+':''}₹${inr.toFixed(2)} ($${usd.toFixed(2)})`;
+
+$('pnl').className=inr>=0?'profit':'loss';
+
+}
+
 function toggleAlarm(){
 
 let b=$('alarmBtn');
@@ -882,17 +639,6 @@ alert('Valid premium daalein');
 return;
 }
 
-try{
-
-let AC=window.AudioContext||window.webkitAudioContext;
-
-if(AC){
-if(!audioContext)audioContext=new AC();
-audioContext.resume();
-}
-
-}catch(e){}
-
 alarmTarget=v;
 alarmTriggered=false;
 
@@ -901,24 +647,64 @@ b.style.background='#ef4444';
 
 }
 
-/* P/L */
-function calcPnL(){
+$('expiry').addEventListener('change',()=>{
+renderContractLists();
+saveSelections();
+});
 
-let entry=Number($('entry').value)||0;
-let lots=Number($('lots').value)||0;
-let rate=Number($('rate').value)||85;
+$('ceSelect').addEventListener('change',()=>{
+saveSelections();
+if($('peSelect').value)loadChartData();
+});
 
-let custom=Number($('exit').value);
-let exit=custom>0?custom:liveCombined;
+$('peSelect').addEventListener('change',()=>{
+saveSelections();
+if($('ceSelect').value)loadChartData();
+});
 
-if(!entry||!exit){
-$('points').value='0';
-return;
+function loadLibrary(src){
+
+return new Promise((resolve,reject)=>{
+
+let s=document.createElement('script');
+
+s.src=src;
+s.onload=resolve;
+s.onerror=reject;
+
+document.head.appendChild(s);
+
+});
+
 }
 
-let diff=$('side').value==='BUY'?exit-entry:entry-exit;
+window.addEventListener('load',async()=>{
 
-let usd=diff*lots*.001;
-let inr=usd*rate;
+try{
 
-$('points').value=(diff>=0?'+':'')+diff.t
+await loadLibrary('https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js');
+
+}catch(e){
+
+try{
+
+await loadLibrary('https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js');
+
+}catch(e2){}
+
+}
+
+if(typeof LightweightCharts!=='undefined'){
+initChart();
+}else{
+setStatus('Chart library CDN unavailable. Internet connection check karein.');
+}
+
+fetchProducts();
+calcPnL();
+
+});
+
+</script>
+</body>
+</html>
